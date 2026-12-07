@@ -5,7 +5,8 @@ public enum ResultStatus
     Success,
     ValidationError, // kullanıcı girdisi bir iş kuralını bozuyor (MVC: form hatası, API: 400)
     NotFound,        // kayıt yok (API: 404)
-    Conflict         // işlem mevcut verilerle çelişiyor, ör. randevusu olan hekim silinemez (API: 409)
+    Conflict,        // işlem mevcut verilerle çelişiyor, ör. randevusu olan hekim silinemez (API: 409)
+    Forbidden        // kaydı görebiliyor ama bu işlemi yapamaz, ör. veteriner üyenin randevusunu iptal edemez (API: 403)
 }
 
 // Servis katmanının döndürdüğü küçük sonuç tipi. MVC, REST API ve MCP aynı sonucu kendi biçimine çevirir.
@@ -29,6 +30,9 @@ public class ServiceResult
 
     public static ServiceResult Conflict(string message) =>
         new() { Status = ResultStatus.Conflict, Message = message };
+
+    public static ServiceResult Forbidden(string message = "Bu işlem için yetkiniz yok.") =>
+        new() { Status = ResultStatus.Forbidden, Message = message };
 }
 
 // Başarılı olduğunda bir değer (ör. oluşturulan kayıt) de döndüren sürüm
@@ -47,6 +51,9 @@ public class ServiceResult<T> : ServiceResult
 
     public static new ServiceResult<T> Conflict(string message) =>
         new() { Status = ResultStatus.Conflict, Message = message };
+
+    public static new ServiceResult<T> Forbidden(string message = "Bu işlem için yetkiniz yok.") =>
+        new() { Status = ResultStatus.Forbidden, Message = message };
 
     // Başka bir işlemden gelen hatayı aynen aktarır
     public static ServiceResult<T> From(ServiceResult failure) =>
