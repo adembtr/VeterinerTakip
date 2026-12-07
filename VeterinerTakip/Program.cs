@@ -56,6 +56,11 @@ builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
 builder.Services.AddScoped<IVeterinarianService, VeterinarianService>();
 builder.Services.AddScoped<IUserAdminService, UserAdminService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IUserScopeService, UserScopeService>();
+builder.Services.AddScoped<IPetPhotoStorage, PetPhotoStorage>();
+builder.Services.AddScoped<IPetService, PetService>();
+builder.Services.AddScoped<IVaccinationService, VaccinationService>();
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -73,6 +78,9 @@ builder.Services.AddControllersWithViews(options =>
     messages.SetNonPropertyAttemptedValueIsInvalidAccessor(value => $"'{value}' değeri geçersiz.");
     messages.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan sayı olmalıdır.");
     messages.SetUnknownValueIsInvalidAccessor(field => $"{field} alanı için girilen değer geçersiz.");
+
+    // Mesajı verilmemiş (ve MVC'nin kendiliğinden eklediği) [Required] kuralları için Türkçe mesaj
+    options.ModelMetadataDetailsProviders.Add(new TurkishValidationMetadataProvider());
 });
 
 var app = builder.Build();
@@ -109,6 +117,8 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 
 app.UseHttpsRedirection();
+// Çalışma anında yüklenen dosyalar (wwwroot/uploads/pets) için; MapStaticAssets sadece derleme anındaki dosyaları sunar
+app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication();

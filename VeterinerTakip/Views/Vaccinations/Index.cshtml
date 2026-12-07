@@ -1,0 +1,68 @@
+@model VaccinationScheduleViewModel
+@{
+    ViewData["Title"] = "Aşı Takvimim";
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Aşı Takvimim</h1>
+    <div class="btn-group">
+        <a class="btn btn-sm @(Model.OnlyActionable ? "btn-outline-primary" : "btn-primary")" asp-action="Index">Tümü</a>
+        <a class="btn btn-sm @(Model.OnlyActionable ? "btn-primary" : "btn-outline-primary")" asp-action="Index" asp-route-onlyActionable="true">Geciken ve Yaklaşanlar</a>
+    </div>
+</div>
+<p class="text-muted small">
+    Durumlar: <span class="badge bg-danger">Gecikti</span> sonraki doz tarihi geçti ·
+    <span class="badge bg-warning text-dark">Yaklaşıyor</span> 30 gün veya daha az kaldı ·
+    <span class="badge bg-info text-dark">Planlandı</span> ·
+    <span class="badge bg-secondary">Tek doz</span> ·
+    <span class="badge bg-success">Yenilendi</span> aynı aşı daha sonra tekrar yapıldı
+</p>
+
+@if (!Model.Items.Any())
+{
+    <div class="alert alert-info">Gösterilecek aşı kaydı yok.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white">
+            <thead>
+                <tr>
+                    <th>Evcil Hayvan</th>
+                    <th>Aşı</th>
+                    <th>Yapıldığı Tarih</th>
+                    <th>Sonraki Doz</th>
+                    <th>Durum</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model.Items)
+                {
+                    <tr>
+                        <td><a asp-controller="Pets" asp-action="Details" asp-route-id="@v.PetId">@v.PetName</a></td>
+                        <td>@v.VaccineName</td>
+                        <td>@v.DateGiven.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            @if (v.NextDueDate.HasValue)
+                            {
+                                @v.NextDueDate.Value.ToString("dd.MM.yyyy")
+                                @if (v.Status is VaccinationStatus.Gecikti)
+                                {
+                                    <small class="text-danger d-block">@(-v.DaysUntilDue!.Value) gün gecikti</small>
+                                }
+                                else if (v.Status is VaccinationStatus.Yaklasiyor or VaccinationStatus.Planlandi)
+                                {
+                                    <small class="text-muted d-block">@(v.DaysUntilDue == 0 ? "bugün" : v.DaysUntilDue + " gün kaldı")</small>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td><span class="badge @v.StatusCss">@v.StatusText</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

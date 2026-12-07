@@ -1,0 +1,22 @@
+@model PetFormViewModel
+@{
+    ViewData["Title"] = "Yeni Evcil Hayvan";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Yeni Evcil Hayvan</h1>
+                <form asp-action="Create" method="post" enctype="multipart/form-data" novalidate>
+                    <partial name="_Form" model="Model" />
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                    <a class="btn btn-link" asp-action="Index">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

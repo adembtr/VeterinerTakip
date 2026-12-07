@@ -1,0 +1,71 @@
+@model PetListViewModel
+@{
+    ViewData["Title"] = Model.ShowOwner ? "Evcil Hayvanlar" : "Evcil Hayvanlarım";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (Model.CanCreate)
+    {
+        <a class="btn btn-primary" asp-action="Create">+ Yeni Evcil Hayvan</a>
+    }
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input type="search" name="name" value="@Model.Name" class="form-control" placeholder="İsme göre ara" />
+    </div>
+    <div class="col-md-3">
+        <select name="species" class="form-select">
+            <option value="">Tüm türler</option>
+            @foreach (var s in Model.SpeciesOptions)
+            {
+                <option value="@s" selected="@(s == Model.Species)">@s</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Filtrele</button>
+        <a class="btn btn-link" asp-action="Index">Temizle</a>
+    </div>
+</form>
+
+@if (!Model.Pets.Any())
+{
+    <div class="alert alert-info">
+        Kayıtlı evcil hayvan bulunamadı.
+        @if (Model.CanCreate && string.IsNullOrEmpty(Model.Name) && string.IsNullOrEmpty(Model.Species))
+        {
+            <a asp-action="Create">İlk evcil hayvanınızı ekleyin.</a>
+        }
+    </div>
+}
+<div class="row g-3">
+    @foreach (var p in Model.Pets)
+    {
+        <div class="col-sm-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body d-flex gap-3">
+                    <div class="vt-pet-thumb flex-shrink-0">
+                        @if (!string.IsNullOrEmpty(p.PhotoPath))
+                        {
+                            <img src="@p.PhotoPath" alt="@p.Name" />
+                        }
+                        else
+                        {
+                            <span>@DisplayHelpers.SpeciesIcon(p.Species)</span>
+                        }
+                    </div>
+                    <div class="flex-grow-1">
+                        <h2 class="h5 mb-1"><a asp-action="Details" asp-route-id="@p.Id" class="text-decoration-none">@p.Name</a></h2>
+                        <div class="small text-muted">@p.Species@(string.IsNullOrEmpty(p.Breed) ? "" : " · " + p.Breed)</div>
+                        <div class="small">@DisplayHelpers.Age(p.BirthDate) · @p.WeightKg.ToString("0.##") kg · @DisplayHelpers.GenderText(p.Gender)</div>
+                        @if (Model.ShowOwner && p.OwnerId != Model.CurrentUserId)
+                        {
+                            <div class="small text-muted mt-1">Sahibi: @p.Owner.FirstName @p.Owner.LastName</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

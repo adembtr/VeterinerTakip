@@ -154,10 +154,12 @@ public static class DbSeeder
         });
         pamuk.Vaccinations.Add(new Vaccination
         {
-            VaccineName = "Kuduz Aşısı", DateGiven = today.AddDays(-330), NextDueDate = today.AddDays(35)
+            // 30 gün içinde: "Yaklaşıyor"
+            VaccineName = "Kuduz Aşısı", DateGiven = today.AddDays(-345), NextDueDate = today.AddDays(20)
         });
         findik.Vaccinations.Add(new Vaccination
         {
+            // 30 günden ileride: "Planlandı"
             VaccineName = "Kuduz Aşısı", DateGiven = today.AddDays(-30), NextDueDate = today.AddDays(335)
         });
         findik.Vaccinations.Add(new Vaccination

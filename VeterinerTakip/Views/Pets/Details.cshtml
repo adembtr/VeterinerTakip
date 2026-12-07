@@ -1,0 +1,146 @@
+@model PetDetailsViewModel
+@{
+    var pet = Model.Pet;
+    ViewData["Title"] = pet.Name;
+    var appointments = pet.Appointments.OrderByDescending(a => a.StartTime).ToList();
+    var notes = appointments.Where(a => a.ExaminationNote != null).ToList();
+}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Evcil Hayvanlar</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@pet.Name</li>
+    </ol>
+</nav>
+
+<div class="card mb-4">
+    <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+        <div class="vt-pet-photo">
+            @if (!string.IsNullOrEmpty(pet.PhotoPath))
+            {
+                <img src="@pet.PhotoPath" alt="@pet.Name" />
+            }
+            else
+            {
+                <span>@DisplayHelpers.SpeciesIcon(pet.Species)</span>
+            }
+        </div>
+        <div class="flex-grow-1">
+            <h1 class="h3 mb-1">@pet.Name</h1>
+            <div class="text-muted mb-2">@pet.Species@(string.IsNullOrEmpty(pet.Breed) ? "" : " · " + pet.Breed)</div>
+            <div class="row small g-2">
+                <div class="col-6 col-md-3"><strong>Doğum:</strong> @pet.BirthDate.ToString("dd.MM.yyyy")</div>
+                <div class="col-6 col-md-3"><strong>Yaş:</strong> @DisplayHelpers.Age(pet.BirthDate)</div>
+                <div class="col-6 col-md-3"><strong>Kilo:</strong> @pet.WeightKg.ToString("0.##") kg</div>
+                <div class="col-6 col-md-3"><strong>Cinsiyet:</strong> @DisplayHelpers.GenderText(pet.Gender)</div>
+                <div class="col-12"><strong>Sahibi:</strong> @pet.Owner.FirstName @pet.Owner.LastName</div>
+            </div>
+        </div>
+        <div class="text-end">
+            @if (Model.CanBook)
+            {
+                <a class="btn btn-primary mb-2" asp-controller="Appointments" asp-action="Create" asp-route-petId="@pet.Id">Randevu Al</a><br />
+            }
+            @if (Model.CanEdit)
+            {
+                <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@pet.Id">Düzenle</a>
+                <form asp-action="Delete" asp-route-id="@pet.Id" method="post" class="d-inline"
+                      data-confirm="@pet.Name kaydını silmek istediğinize emin misiniz? Aşı kayıtları da silinir.">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Sil</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h5 mb-0">Aşı Geçmişi</h2>
+                    <a class="btn btn-sm btn-outline-primary" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@pet.Id">+ Aşı Ekle</a>
+                </div>
+                @if (!Model.Vaccinations.Any())
+                {
+                    <p class="text-muted mb-0">Aşı kaydı yok.</p>
+                }
+                <ul class="vt-timeline list-unstyled mb-0">
+                    @foreach (var v in Model.Vaccinations)
+                    {
+                        <li>
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>@v.VaccineName</strong>
+                                    <span class="badge @v.StatusCss ms-1">@v.StatusText</span>
+                                    <div class="small text-muted">
+                                        Yapıldı: @v.DateGiven.ToString("dd.MM.yyyy")
+                                        @if (v.NextDueDate.HasValue)
+                                        {
+                                            <span> · Sonraki doz: @v.NextDueDate.Value.ToString("dd.MM.yyyy")</span>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(v.Notes))
+                                    {
+                                        <div class="small">@v.Notes</div>
+                                    }
+                                </div>
+                                <div class="text-nowrap">
+                                    <a class="btn btn-sm btn-link p-0 me-2" asp-controller="Vaccinations" asp-action="Edit" asp-route-id="@v.Id">Düzenle</a>
+                                    <form asp-controller="Vaccinations" asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
+                                          data-confirm="@v.VaccineName (@v.DateGiven.ToString("dd.MM.yyyy")) kaydı silinsin mi?">
+                                        <button type="submit" class="btn btn-sm btn-link text-danger p-0">Sil</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h2 class="h5">Randevular</h2>
+                @if (!appointments.Any())
+                {
+                    <p class="text-muted mb-0">Randevu yok.</p>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle mb-0">
+                        @foreach (var a in appointments)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@a.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@a.Service.Name<br /><small class="text-muted">@a.Veterinarian.FullName</small></td>
+                                <td><span class="badge @DisplayHelpers.StatusCss(a.Status)">@DisplayHelpers.StatusText(a.Status)</span></td>
+                                <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">Detay</a></td>
+                            </tr>
+                        }
+                    </table>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h5">Muayene Notları</h2>
+                @if (!notes.Any())
+                {
+                    <p class="text-muted mb-0">Muayene notu yok.</p>
+                }
+                @foreach (var a in notes)
+                {
+                    var n = a.ExaminationNote!;
+                    <div class="border-start border-3 border-success ps-3 mb-3">
+                        <div class="small text-muted">@a.StartTime.ToString("dd.MM.yyyy") · @a.Veterinarian.FullName · @a.Service.Name</div>
+                        <div><strong>Teşhis:</strong> @n.Diagnosis</div>
+                        @if (!string.IsNullOrEmpty(n.Treatment)) { <div><strong>Tedavi:</strong> @n.Treatment</div> }
+                        @if (!string.IsNullOrEmpty(n.Notes)) { <div class="small">@n.Notes</div> }
+                        @if (n.MeasuredWeightKg.HasValue) { <div class="small">Ölçülen kilo: @n.MeasuredWeightKg.Value.ToString("0.##") kg</div> }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
