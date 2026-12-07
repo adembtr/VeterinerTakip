@@ -64,7 +64,7 @@ public class PetFormViewModel
     public string? ExistingPhotoPath { get; set; }
     public IEnumerable<SelectListItem> Owners { get; set; } = Enumerable.Empty<SelectListItem>();
     public static readonly string[] SpeciesSuggestions =
-        { "Kedi", "Köpek", "Muhabbet Kuşu", "Papağan", "Tavşan", "Hamster", "Kaplumbağa", "Balık" };
+        { "Kedi", "Köpek", "Muhabbet Kuşu", "Kanarya", "Papağan", "Tavşan", "Hamster", "Kaplumbağa", "Balık" };
 
     public Pet ToEntity() => new()
     {
