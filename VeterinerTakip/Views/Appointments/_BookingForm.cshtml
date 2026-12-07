@@ -38,7 +38,8 @@
     </div>
     <div class="col-md-6 mb-3">
         <label asp-for="Time" class="form-label"></label>
-        <input asp-for="Time" type="time" step="900" class="form-control" id="bk-time" />
+        <input asp-for="Time" type="time" step="900" class="form-control" id="bk-time"
+               data-msg-step="Randevu saati 15 dakikalık aralıklarla seçilmelidir (ör. 10:00, 10:15, 10:30)." />
         <div class="form-text">Aşağıdaki boş saatlerden birine tıklayabilir veya saati kendiniz yazabilirsiniz.</div>
         <span asp-validation-for="Time" class="text-danger small"></span>
     </div>
