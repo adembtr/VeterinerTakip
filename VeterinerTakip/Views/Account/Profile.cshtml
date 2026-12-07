@@ -60,9 +60,23 @@
                 </form>
             </div>
         </div>
+
+        <partial name="_ApiTokens" model="Model.ApiTokens" />
     </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        $("#copy-api-token").on("click", function () {
+            var input = document.getElementById("new-api-token");
+            input.select();
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(input.value);
+            } else {
+                document.execCommand("copy");
+            }
+            $(this).text("Kopyalandı");
+        });
+    </script>
 }

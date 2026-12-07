@@ -1,9 +1,13 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using VeterinerTakip.Auth;
 using VeterinerTakip.Data;
+using VeterinerTakip.Dtos;
 using VeterinerTakip.Helpers;
 using VeterinerTakip.Models;
 using VeterinerTakip.Services;
@@ -43,7 +47,37 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.HttpOnly = true;
     options.ExpireTimeSpan = TimeSpan.FromDays(14);
     options.SlidingExpiration = true;
+    // Başka siteden gelen form POST'larında çerez gönderilmez (API uçları için de CSRF koruması)
+    options.Cookie.SameSite = SameSiteMode.Lax;
+
+    // /api ve /mcp isteklerinde giriş sayfasına yönlendirme yerine 401 / 403 + JSON hata gövdesi
+    options.Events.OnRedirectToLogin = context => ApiAwareRedirect(context, StatusCodes.Status401Unauthorized,
+        "Bu işlem için giriş yapmanız veya API anahtarı (Bearer token) göndermeniz gerekli.");
+    options.Events.OnRedirectToAccessDenied = context => ApiAwareRedirect(context, StatusCodes.Status403Forbidden,
+        "Bu işlem için yetkiniz yok.");
 });
+
+// Kimlik doğrulama şemaları: tarayıcı Identity çerezi, API/MCP istemcileri "Authorization: Bearer vt_..." anahtarı.
+// Varsayılan "ApiOrCookie" şeması istekte Bearer başlığı varsa ApiToken'a, yoksa çereze yönlendirir;
+// böylece aynı [Authorize] kuralları ve aynı servis kapsamı iki yolda da çalışır.
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultScheme = AuthSchemes.ApiOrCookie;
+        options.DefaultAuthenticateScheme = AuthSchemes.ApiOrCookie;
+        options.DefaultChallengeScheme = AuthSchemes.ApiOrCookie;
+        options.DefaultForbidScheme = AuthSchemes.ApiOrCookie;
+    })
+    .AddScheme<AuthenticationSchemeOptions, ApiTokenAuthenticationHandler>(AuthSchemes.ApiToken, null)
+    .AddPolicyScheme(AuthSchemes.ApiOrCookie, "API anahtarı veya çerez", options =>
+    {
+        options.ForwardDefaultSelector = context =>
+        {
+            string? header = context.Request.Headers.Authorization;
+            return header != null && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? AuthSchemes.ApiToken
+                : IdentityConstants.ApplicationScheme;
+        };
+    });
 
 // Rol değişikliği / hesap silme açık oturumlara en geç 1 dakikada yansısın (varsayılan 30 dk)
 builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
@@ -61,6 +95,8 @@ builder.Services.AddScoped<IPetPhotoStorage, PetPhotoStorage>();
 builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IVaccinationService, VaccinationService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<IApiTokenService, ApiTokenService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -81,6 +117,22 @@ builder.Services.AddControllersWithViews(options =>
 
     // Mesajı verilmemiş (ve MVC'nin kendiliğinden eklediği) [Required] kuralları için Türkçe mesaj
     options.ModelMetadataDetailsProviders.Add(new TurkishValidationMetadataProvider());
+})
+.AddJsonOptions(options =>
+{
+    // API JSON'u: camelCase (varsayılan) ve durumlar sayı yerine metin ("Bekliyor", "Onaylandi")
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
+
+// [ApiController] doğrulama hataları ProblemDetails yerine ortak { message, errors } gövdesiyle 400 döner
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.SuppressMapClientErrors = true;
+    options.InvalidModelStateResponseFactory = context =>
+        new BadRequestObjectResult(ApiErrors.FromModelState(context.ModelState,
+            context.ActionDescriptor.Parameters
+                .Where(p => p.BindingInfo?.BindingSource == Microsoft.AspNetCore.Mvc.ModelBinding.BindingSource.Body)
+                .Select(p => p.Name).ToList()));
 });
 
 var app = builder.Build();
@@ -122,6 +174,19 @@ app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication();
+// Geçersiz / iptal edilmiş anahtar gönderilen API isteği, herkese açık uçta bile 401 alır (anonim gibi devam etmez)
+app.Use(async (context, next) =>
+{
+    string? header = context.Request.Headers.Authorization;
+    if (AuthSchemes.IsApiPath(context.Request.Path)
+        && header != null && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+        && context.User.Identity?.IsAuthenticated != true)
+    {
+        await context.ChallengeAsync(AuthSchemes.ApiToken);
+        return;
+    }
+    await next();
+});
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -137,5 +202,22 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// Var olmayan API adresleri: boş sayfa yerine JSON 404
+app.Map("/api/{**rest}", (HttpContext context) =>
+    Results.Json(new ErrorDto("API adresi bulunamadı."), statusCode: StatusCodes.Status404NotFound));
+
 
 app.Run();
+
+// Çerez kimlik doğrulamasının yönlendirmesi: API yollarında JSON durum kodu, sayfalarda normal yönlendirme
+static Task ApiAwareRedirect(RedirectContext<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions> context,
+    int statusCode, string message)
+{
+    if (AuthSchemes.IsApiPath(context.Request.Path))
+    {
+        context.Response.StatusCode = statusCode;
+        return context.Response.WriteAsJsonAsync(new ErrorDto(message));
+    }
+    context.Response.Redirect(context.RedirectUri);
+    return Task.CompletedTask;
+}

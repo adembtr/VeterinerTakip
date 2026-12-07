@@ -90,4 +90,8 @@ public class ProfileViewModel
     // Sadece gösterim için
     public string? RoleName { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    // API / MCP anahtarları ayrı formlarla yönetilir; profil formu gönderilirken doğrulanmaz
+    [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
+    public ApiTokensViewModel ApiTokens { get; set; } = new();
 }

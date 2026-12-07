@@ -14,13 +14,15 @@ public class AccountController : Controller
     private readonly IAccountService _accountService;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IApiTokenService _apiTokens;
 
     public AccountController(IAccountService accountService, SignInManager<ApplicationUser> signInManager,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager, IApiTokenService apiTokens)
     {
         _accountService = accountService;
         _signInManager = signInManager;
         _userManager = userManager;
+        _apiTokens = apiTokens;
     }
 
     [HttpGet]
@@ -129,6 +131,48 @@ public class AccountController : Controller
         return RedirectToAction(nameof(Profile));
     }
 
+    // API / MCP anahtarı oluştur: düz anahtar TempData ile sadece bir sonraki sayfada bir kez gösterilir, veritabanında sadece özeti tutulur
+    [HttpPost]
+    [Authorize]
+    public async Task<IActionResult> CreateApiToken([Bind(Prefix = "NewToken")] ApiTokenCreateViewModel model)
+    {
+        var userId = _userManager.GetUserId(User);
+        if (userId == null)
+            return Challenge();
+
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault()
+                ?? "Anahtar oluşturulamadı.";
+            return Redirect(Url.Action(nameof(Profile)) + "#api-anahtarlari");
+        }
+
+        var result = await _apiTokens.CreateAsync(userId, model.Name);
+        if (result.Succeeded)
+        {
+            TempData["NewApiToken"] = result.Value!.PlainText;
+            TempData["NewApiTokenName"] = result.Value.Token.Name;
+        }
+        else
+            TempData["Error"] = result.Message;
+        return Redirect(Url.Action(nameof(Profile)) + "#api-anahtarlari");
+    }
+
+    [HttpPost]
+    [Authorize]
+    public async Task<IActionResult> RevokeApiToken(int id)
+    {
+        var userId = _userManager.GetUserId(User);
+        if (userId == null)
+            return Challenge();
+
+        var result = await _apiTokens.RevokeAsync(userId, id);
+        if (result.Status == ResultStatus.NotFound)
+            return NotFound();
+        TempData["Success"] = result.Message;
+        return Redirect(Url.Action(nameof(Profile)) + "#api-anahtarlari");
+    }
+
     [HttpGet]
     public IActionResult AccessDenied()
     {
@@ -152,6 +196,19 @@ public class AccountController : Controller
     {
         model.RoleName = Roles.DisplayName((await _userManager.GetRolesAsync(user)).FirstOrDefault());
         model.CreatedAt = user.CreatedAt;
+
+        var tokens = await _apiTokens.GetForUserAsync(user.Id);
+        model.ApiTokens = new ApiTokensViewModel
+        {
+            Tokens = tokens.Select(t => new ApiTokenListItem(t.Id, t.Name, t.CreatedAt, t.LastUsedAt, t.RevokedAt)).ToList(),
+            CreatedPlainText = TempData["NewApiToken"] as string,
+            CreatedName = TempData["NewApiTokenName"] as string
+        };
+        if (model.ApiTokens.CreatedPlainText != null)
+        {
+            // Anahtarın gösterildiği sayfa tarayıcı önbelleğine yazılmasın
+            Response.Headers.CacheControl = "no-store";
+        }
         return model;
     }
 }
