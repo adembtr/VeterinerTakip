@@ -1,14 +1,28 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using VeterinerTakip.Models;
+using VeterinerTakip.Services;
 
 namespace VeterinerTakip.ViewModels;
 
-// Ana sayfa: klinik özetleri ve sayılar
+// Ana sayfa: klinik özetleri ve sayılar; giriş yapan üye / veteriner için kişisel özet
 public class HomeViewModel
 {
     public List<Clinic> Clinics { get; set; } = new();
     public int VeterinarianCount { get; set; }
     public int ServiceCount { get; set; }
+
+    public string? UserFirstName { get; set; }
+
+    // Üye için
+    public bool ShowMemberSummary { get; set; }
+    public List<Appointment> UpcomingAppointments { get; set; } = new();
+    public List<VaccinationItem> DueVaccinations { get; set; } = new();
+    public int PetCount { get; set; }
+
+    // Veteriner için
+    public bool ShowVetSummary { get; set; }
+    public List<Appointment> VetToday { get; set; } = new();
+    public List<Appointment> VetPending { get; set; } = new();
 }
 
 // Veteriner listesi: filtre değerleri + seçenekler + sonuç

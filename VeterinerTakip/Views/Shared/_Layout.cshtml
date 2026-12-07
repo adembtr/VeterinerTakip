@@ -2,6 +2,8 @@
 @inject UserManager<ApplicationUser> UserManager
 @{
     var isAdmin = User.IsInRole(Roles.Admin);
+    var isVet = User.IsInRole(Roles.Veteriner);
+    var isMember = User.IsInRole(Roles.Uye);
     var currentUser = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
     var area = ViewContext.RouteData.Values["area"]?.ToString();
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -34,6 +36,18 @@
                         <li class="nav-item"><a class="nav-link @Active("Home")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
                         <li class="nav-item"><a class="nav-link @Active("Clinics")" asp-area="" asp-controller="Clinics" asp-action="Index">Klinikler</a></li>
                         <li class="nav-item"><a class="nav-link @Active("Veterinarians")" asp-area="" asp-controller="Veterinarians" asp-action="Index">Veteriner Hekimler</a></li>
+                        @if (isMember)
+                        {
+                            <li class="nav-item"><a class="nav-link @Active("Pets")" asp-area="" asp-controller="Pets" asp-action="Index">Evcil Hayvanlarım</a></li>
+                            <li class="nav-item"><a class="nav-link @Active("Appointments")" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularım</a></li>
+                            <li class="nav-item"><a class="nav-link @Active("Vaccinations")" asp-area="" asp-controller="Vaccinations" asp-action="Index">Aşı Takvimim</a></li>
+                        }
+                        @if (isVet)
+                        {
+                            <li class="nav-item"><a class="nav-link @Active("VetPanel")" asp-area="" asp-controller="VetPanel" asp-action="Index">Hekim Paneli</a></li>
+                            <li class="nav-item"><a class="nav-link @Active("Appointments")" asp-area="" asp-controller="Appointments" asp-action="Index">Randevular</a></li>
+                            <li class="nav-item"><a class="nav-link @Active("Pets")" asp-area="" asp-controller="Pets" asp-action="Index">Hastalarım</a></li>
+                        }
                         @if (isAdmin)
                         {
                             <li class="nav-item">
@@ -42,15 +56,28 @@
                         }
                     </ul>
                     <ul class="navbar-nav">
+                        @if (isMember)
+                        {
+                            <li class="nav-item"><a class="btn btn-warning btn-sm mt-1 me-lg-2" asp-area="" asp-controller="Appointments" asp-action="Create">Randevu Al</a></li>
+                        }
                         @if (currentUser != null)
                         {
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     @currentUser.FirstName @currentUser.LastName
-                                    <span class="badge vt-role-badge ms-1">@Roles.DisplayName(isAdmin ? Roles.Admin : User.IsInRole(Roles.Veteriner) ? Roles.Veteriner : Roles.Uye)</span>
+                                    <span class="badge vt-role-badge ms-1">@Roles.DisplayName(isAdmin ? Roles.Admin : isVet ? Roles.Veteriner : Roles.Uye)</span>
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end">
                                     <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">Profilim</a></li>
+                                    @if (isVet)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="VetPanel" asp-action="Availability">Müsaitliğim</a></li>
+                                    }
+                                    @if (isAdmin)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Pets" asp-action="Index">Tüm Evcil Hayvanlar</a></li>
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Appointments" asp-action="Index">Tüm Randevular</a></li>
+                                    }
                                     <li><hr class="dropdown-divider" /></li>
                                     <li>
                                         <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">

@@ -1,0 +1,47 @@
+@model HomeViewModel
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Bugünkü Randevularım</h2>
+                @if (!Model.VetToday.Any())
+                {
+                    <p class="text-muted mb-0">Bugün randevunuz yok.</p>
+                }
+                <table class="table table-sm align-middle mb-0">
+                    @foreach (var a in Model.VetToday)
+                    {
+                        <tr>
+                            <td class="text-nowrap"><strong>@a.StartTime.ToString("HH:mm")</strong></td>
+                            <td>@a.Pet.Name · @a.Service.Name</td>
+                            <td><span class="badge @DisplayHelpers.StatusCss(a.Status)">@DisplayHelpers.StatusText(a.Status)</span></td>
+                            <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">Detay</a></td>
+                        </tr>
+                    }
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100 border-start border-4 border-warning">
+            <div class="card-body">
+                <h2 class="h5">Onay Bekleyenler <span class="badge bg-warning text-dark">@Model.VetPending.Count</span></h2>
+                @if (!Model.VetPending.Any())
+                {
+                    <p class="text-muted mb-0">Onay bekleyen randevu yok.</p>
+                }
+                <table class="table table-sm align-middle mb-2">
+                    @foreach (var a in Model.VetPending.Take(5))
+                    {
+                        <tr>
+                            <td class="text-nowrap">@a.StartTime.ToString("dd.MM HH:mm")</td>
+                            <td>@a.Pet.Name · @a.Service.Name</td>
+                            <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">İncele</a></td>
+                        </tr>
+                    }
+                </table>
+                <a class="small" asp-controller="VetPanel" asp-action="Index">Hekim paneline git →</a>
+            </div>
+        </div>
+    </div>
+</div>

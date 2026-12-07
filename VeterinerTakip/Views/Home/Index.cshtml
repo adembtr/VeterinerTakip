@@ -2,6 +2,20 @@
 @{
     ViewData["Title"] = "Ana Sayfa";
 }
+@if (Model.ShowMemberSummary || Model.ShowVetSummary)
+{
+    <h1 class="h3 mb-3">Merhaba @Model.UserFirstName 👋</h1>
+    @if (Model.ShowVetSummary)
+    {
+        <partial name="_VetSummary" model="Model" />
+    }
+    @if (Model.ShowMemberSummary)
+    {
+        <partial name="_MemberSummary" model="Model" />
+    }
+}
+else
+{
 <section class="vt-hero p-4 p-md-5 mb-4">
     <div class="row align-items-center">
         <div class="col-lg-8">
@@ -24,6 +38,7 @@
         <div class="col-lg-4 d-none d-lg-block text-center" style="font-size:6rem">🐶🐱</div>
     </div>
 </section>
+}
 
 <div class="row g-3 mb-4 text-center">
     <div class="col-4">
