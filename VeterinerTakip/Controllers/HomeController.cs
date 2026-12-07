@@ -78,8 +78,43 @@ public class HomeController : Controller
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    [IgnoreAntiforgeryToken] // hata POST isteğinde oluştuysa sayfa yine de gösterilmeli
     public IActionResult Error()
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
+
+    // Gövdesi boş hata cevapları için Türkçe sayfa (Program.cs: UseStatusCodePagesWithReExecute).
+    // Asıl isteğin yöntemiyle (GET/POST) tekrar çalıştırıldığı için antiforgery kontrolü yapılmaz.
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    [IgnoreAntiforgeryToken]
+    public IActionResult StatusPage()
+    {
+        // Parametre yok: aşırı büyük multipart POST'ta MVC form okuyamadığı için parametre bağlama başarısız olur.
+        // Yeniden çalıştırmada asıl durum kodu korunur; doğrudan açılırsa ?code= değeri kullanılır.
+        int code = Response.StatusCode >= 400 ? Response.StatusCode
+            : int.TryParse(Request.Query["code"], out var c) ? c : 500;
+        // İstek boyutu sınırı aşılınca form okunamaz ve 400/413 döner: kullanıcıya nedeni söylenir
+        bool tooLarge = code is 400 or 413 && Request.ContentLength > PetsController.MaxRequestBytes;
+        var model = new StatusPageViewModel
+        {
+            Code = code,
+            Title = tooLarge ? "Gönderilen dosya çok büyük" : code switch
+            {
+                400 => "Geçersiz istek",
+                404 => "Sayfa bulunamadı",
+                413 => "Gönderilen dosya çok büyük",
+                _ => "Bir hata oluştu"
+            },
+            Message = tooLarge || code == 413
+                ? "Yüklediğiniz dosya izin verilen boyutu aşıyor. Fotoğraf en fazla 2 MB olabilir; daha küçük bir dosya seçip tekrar deneyin."
+                : code switch
+                {
+                    400 => "İstek işlenemedi. Sayfayı yenileyip tekrar deneyin.",
+                    404 => "Aradığınız sayfa veya kayıt bulunamadı ya da bu kaydı görme yetkiniz yok.",
+                    _ => "İsteğiniz işlenirken bir sorun oluştu. Lütfen biraz sonra tekrar deneyin."
+                }
+        };
+        return View(model);
     }
 }

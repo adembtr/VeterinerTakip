@@ -16,6 +16,11 @@ using VeterinerTakip.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Derleme anında üretilen statik dosyalar (ör. VeterinerTakip.styles.css) sadece Development ortamında otomatik
+// bulunuyordu; "dotnet run --no-launch-profile" (Production) ile 500 hatası veriyordu. Bu satır manifest dosyası
+// varsa (dotnet build/run) her ortamda kullanır; publish edilmiş uygulamada manifest olmadığı için etkisizdir.
+builder.WebHost.UseStaticWebAssets();
+
 // Veritabanı: SQLite (bağlantı dizesi appsettings.json -> ConnectionStrings:DefaultConnection)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("'DefaultConnection' bağlantı dizesi bulunamadı.");
@@ -167,6 +172,11 @@ if (!app.Environment.IsDevelopment())
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+// Gövdesi boş hata cevapları (404, 400, 413 ...) için Türkçe hata sayfası (HomeController.StatusPage).
+// REST API ve MCP kendi JSON hata gövdesini döndüğü için /api ve /mcp hariç tutulur.
+app.UseWhen(context => !AuthSchemes.IsApiPath(context.Request.Path),
+    branch => branch.UseStatusCodePagesWithReExecute("/Home/StatusPage", "?code={0}"));
 
 // Türkçe kültür (tarih, gün ve para birimi gösterimi). Ondalık ayırıcı "." yapıldı:
 // tarayıcıdaki jQuery doğrulaması ve sunucudaki model bağlama aynı biçimi (ör. 4.25) kabul etsin diye.
