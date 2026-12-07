@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +10,7 @@ using VeterinerTakip.Auth;
 using VeterinerTakip.Data;
 using VeterinerTakip.Dtos;
 using VeterinerTakip.Helpers;
+using VeterinerTakip.Mcp;
 using VeterinerTakip.Models;
 using VeterinerTakip.Services;
 
@@ -124,6 +126,19 @@ builder.Services.AddControllersWithViews(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 
+// MCP sunucusu (Model Context Protocol, Streamable HTTP): yapay zekâ istemcileri /mcp adresine bağlanır.
+// Durumsuz (stateless) çalışır: her JSON-RPC isteği kendi HTTP isteğinde, o isteğin kullanıcısıyla işlenir.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer(options =>
+    {
+        options.ServerInfo = new ModelContextProtocol.Protocol.Implementation { Name = "veteriner-takip", Version = "1.0.0" };
+        options.ServerInstructions = "Veteriner Kliniği Randevu ve Hasta Takip Sistemi. Araçlar API anahtarının sahibi olan kullanıcı adına " +
+            "çalışır: kendi hayvanlarını, aşı takvimini ve randevularını görür, randevu talebi oluşturur veya iptal eder. " +
+            "Randevu için önce 'hizmetler' ve 'uygun_saatler' araçlarıyla boş saat bulun.";
+    })
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<VeterinerMcpTools>();
+
 // [ApiController] doğrulama hataları ProblemDetails yerine ortak { message, errors } gövdesiyle 400 döner
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
@@ -201,6 +216,9 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// MCP ucu: sadece "Authorization: Bearer vt_..." API anahtarıyla (çerez kabul edilmez); anahtar yoksa / geçersizse 401
+app.MapMcp("/mcp").RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AuthSchemes.ApiToken });
 
 // Var olmayan API adresleri: boş sayfa yerine JSON 404
 app.Map("/api/{**rest}", (HttpContext context) =>
