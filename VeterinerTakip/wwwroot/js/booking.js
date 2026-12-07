@@ -1,4 +1,5 @@
-// Randevu formu: klinik -> hizmet -> hekim zinciri ve boş saat butonları (sunucudaki JSON uçlarından)
+// Randevu formu: klinik -> hizmet -> hekim zinciri ve boş saat butonları
+// Veriler REST API'den gelir: /api/services, /api/veterinarians, /api/availability
 $(function () {
     var form = $('#booking-form');
     if (!form.length) return;
@@ -16,6 +17,12 @@ $(function () {
         if (select.find('option[value="' + current + '"]').length) select.val(current);
     }
 
+    // 1250.5 -> "1 250.50" (sitedeki para biçimiyle aynı)
+    function money(value) {
+        var parts = Number(value).toFixed(2).split('.');
+        return parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + '.' + parts[1];
+    }
+
     function loadServices() {
         if (clinic.val() === '0') {
             fillSelect(service, [], '-- Önce klinik seçiniz --');
@@ -23,8 +30,10 @@ $(function () {
             loadSlots();
             return;
         }
-        $.getJSON(form.data('services-url'), { clinicId: clinic.val() }, function (items) {
-            fillSelect(service, items, '-- Hizmet seçiniz --', function (s) { return s.text; });
+        $.getJSON(form.data('services-url'), { clinicId: clinic.val(), active: true }, function (items) {
+            fillSelect(service, items, '-- Hizmet seçiniz --', function (s) {
+                return s.name + ' (' + s.durationMinutes + ' dk, ' + money(s.price) + ' ₺)';
+            });
             loadVets();
         });
     }
@@ -36,7 +45,7 @@ $(function () {
             return;
         }
         $.getJSON(form.data('vets-url'), { serviceId: service.val() }, function (items) {
-            fillSelect(vet, items, '-- Hekim seçiniz (veya aşağıdan saat seçin) --', function (v) { return v.name; });
+            fillSelect(vet, items, '-- Hekim seçiniz (veya aşağıdan saat seçin) --', function (v) { return v.fullName; });
             loadSlots();
         });
     }
@@ -52,7 +61,8 @@ $(function () {
         if (form.data('exclude-id')) query.excludeId = form.data('exclude-id');
 
         slots.text('Yükleniyor...');
-        $.getJSON(form.data('slots-url'), query, function (result) {
+        $.getJSON(form.data('slots-url'), query, function (data) {
+            var result = data.veterinarians;
             slots.empty().removeClass('text-muted');
             if (!result.length) {
                 slots.addClass('text-muted').text('Bu hizmeti veren hekim bulunamadı.');

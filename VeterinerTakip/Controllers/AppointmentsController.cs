@@ -9,7 +9,8 @@ using VeterinerTakip.ViewModels;
 namespace VeterinerTakip.Controllers;
 
 // Randevular: üye randevu alır / değiştirir / iptal eder; veteriner ve admin onaylar / reddeder / muayene notu girer.
-// Tüm kurallar IAppointmentService'te; bu controller sadece formu, JSON uçlarını ve sonucu yönetir.
+// Tüm kurallar IAppointmentService'te; bu controller sadece formu ve sonucu yönetir.
+// Formdaki hizmet / hekim listeleri ve boş saatler REST API'den yüklenir (Controllers/Api/CatalogApiController).
 public class AppointmentsController : AppControllerBase
 {
     private readonly IAppointmentService _appointmentService;
@@ -247,51 +248,6 @@ public class AppointmentsController : AppControllerBase
         if (model.Appointment == null)
             return NotFound();
         return View(model);
-    }
-
-    // ---------------- JSON uçları (randevu formundaki zincirli listeler ve boş saatler) ----------------
-
-    // Kliniğin aktif hizmetleri
-    [HttpGet]
-    public async Task<IActionResult> ServiceOptions(int clinicId)
-    {
-        var services = await _serviceCatalog.GetAllAsync(clinicId, onlyActive: true);
-        return Json(services.Select(s => new
-        {
-            id = s.Id,
-            name = s.Name,
-            durationMinutes = s.DurationMinutes,
-            price = s.Price,
-            text = $"{s.Name} ({s.DurationMinutes} dk, {s.Price:N2} ₺)"
-        }));
-    }
-
-    // Hizmeti veren hekimler
-    [HttpGet]
-    public async Task<IActionResult> VetOptions(int serviceId)
-    {
-        var vets = await _vetService.SearchAsync(serviceId: serviceId);
-        return Json(vets.Select(v => new { id = v.Id, name = v.FullName }));
-    }
-
-    // Seçilen gün için hekimlerin boş başlangıç saatleri (randevu kurallarıyla aynı kontrol)
-    [HttpGet]
-    public async Task<IActionResult> Slots(int serviceId, DateOnly date, int? clinicId, int? vetId, int? petId, int? excludeId)
-    {
-        var scope = await _scopes.ForPrincipalAsync(User);
-        // Hayvan / randevu Id'leri sadece kullanıcının görebildiği kayıtlar için dikkate alınır
-        if (petId.HasValue && await _petService.GetDetailsAsync(scope, petId.Value) == null)
-            petId = null;
-        if (excludeId.HasValue && await _appointmentService.GetDetailsAsync(scope, excludeId.Value) == null)
-            excludeId = null;
-
-        var slots = await _appointmentService.GetAvailableSlotsAsync(serviceId, date, clinicId, vetId, petId, excludeId);
-        return Json(slots.Select(s => new
-        {
-            veterinarianId = s.VeterinarianId,
-            veterinarianName = s.VeterinarianName,
-            times = s.Times.Select(t => t.ToString("HH:mm"))
-        }));
     }
 
     // ---------------- yardımcılar ----------------
