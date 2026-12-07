@@ -369,7 +369,8 @@ public class AppointmentService : IAppointmentService
         // Hayvan: kullanıcının kendi hayvanı olmalı (admin herkes adına alabilir). Başkasının hayvanı "bulunamadı".
         var pet = await _db.Pets.AsNoTracking().FirstOrDefaultAsync(p => p.Id == r.PetId);
         if (pet == null || (!scope.IsAdmin && pet.OwnerId != scope.UserId))
-            return ServiceResult<BookingContext>.Invalid("Evcil hayvan bulunamadı.", "PetId");
+            return new ServiceResult<BookingContext>
+                { Status = ResultStatus.NotFound, Message = "Evcil hayvan bulunamadı.", Field = "PetId" };
 
         if (!await _db.Clinics.AnyAsync(c => c.Id == r.ClinicId))
             return ServiceResult<BookingContext>.Invalid("Klinik bulunamadı.", "ClinicId");
@@ -388,10 +389,17 @@ public class AppointmentService : IAppointmentService
         if (!vet.Services.Any(s => s.Id == r.ServiceId))
             return ServiceResult<BookingContext>.Invalid($"{vet.FullName} \"{service.Name}\" hizmetini vermiyor.", "VeterinarianId");
 
+        // Geçmiş saat veya 15 dakikalık ızgara dışı saat: girdi hatası (API: 400). Alan adı verilmez; formda üstte gösterilir.
+        if (r.Start <= DateTime.Now)
+            return ServiceResult<BookingContext>.Invalid("Geçmiş bir tarih veya saate randevu alınamaz.");
+        if (r.Start.Minute % SlotMinutes != 0 || r.Start.Second != 0 || r.Start.Millisecond != 0)
+            return ServiceResult<BookingContext>.Invalid("Randevu saati 15 dakikalık aralıklarla seçilmelidir (ör. 10:00, 10:15, 10:30).");
+
         var ctx = await LoadContextAsync(service, vet.Id, DateOnly.FromDateTime(r.Start), r.PetId, excludeAppointmentId);
+        // Saat geçerli ama uygun değilse "çakışma" (API: 409): kliniğin / hekimin saatleri veya mevcut randevularla çelişiyor
         var problem = CheckTime(ctx, r.Start);
         if (problem != null)
-            return ServiceResult<BookingContext>.Invalid(problem);
+            return ServiceResult<BookingContext>.Conflict(problem);
 
         return ServiceResult<BookingContext>.Ok(ctx);
     }
