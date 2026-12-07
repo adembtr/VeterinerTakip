@@ -1,14 +1,29 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerTakip.Models;
+using VeterinerTakip.Services;
+using VeterinerTakip.ViewModels;
 
 namespace VeterinerTakip.Controllers;
 
 public class HomeController : Controller
 {
-    public IActionResult Index()
+    private readonly IClinicService _clinicService;
+
+    public HomeController(IClinicService clinicService)
     {
-        return View();
+        _clinicService = clinicService;
+    }
+
+    public async Task<IActionResult> Index()
+    {
+        var clinics = await _clinicService.GetAllAsync();
+        return View(new HomeViewModel
+        {
+            Clinics = clinics,
+            VeterinarianCount = clinics.Sum(c => c.Veterinarians.Count),
+            ServiceCount = clinics.Sum(c => c.Services.Count(s => s.IsActive))
+        });
     }
 
     public IActionResult Privacy()
