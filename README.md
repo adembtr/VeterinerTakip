@@ -3,7 +3,7 @@
 **Öğrenci No:** `<ÖĞRENCİ NO>`  
 **Ad Soyad:** Adem Batur  
 **Ders Grubu:** `<DERS GRUBU>`  
-**GitHub:** `<GITHUB LİNKİ>`
+**GitHub:** `https://github.com/adembtr/VeterinerTakip`
 
 ## İçindekiler
 
@@ -323,14 +323,14 @@ Ana sayfada ve "Aşı Takvimim" sayfasında önce geciken, sonra yaklaşan aşı
 Gereksinimler: [.NET 10 SDK](https://dotnet.microsoft.com/download). Veritabanı sunucusu gerekmez (SQLite dosyası otomatik oluşur).
 
 ```bash
-git clone <GITHUB LİNKİ>
+git clone https://github.com/adembtr/VeterinerTakip
 cd VeterinerTakip                 # depo kökü
 dotnet tool restore               # dotnet-ef 10.0.15 (yerel araç)
 cd VeterinerTakip                 # proje klasörü
 dotnet run --launch-profile http
 ```
 
-Uygulama **http://localhost:5228** adresinde açılır (`--launch-profile https` ile https://localhost:7249). Profil kullanmadan da çalışır: `dotnet run --no-launch-profile --urls http://localhost:5228` (Production ortamı; derleme anında üretilen stil dosyası da sunulur).
+Uygulama **http://localhost:5228** adresinde açılır (`--launch-profile https` ile https://localhost:7249). `--launch-profile https` ilk kullanımda geliştirme sertifikası ister: `dotnet dev-certs https --trust`. Profil kullanmadan da çalışır: `dotnet run --no-launch-profile --urls http://localhost:5228` (Production ortamı; derleme anında üretilen stil dosyası da sunulur).
 
 - **Migration otomatiktir:** uygulama başlarken `Database.Migrate()` çalışır; `veterinertakip.db` yoksa oluşturulur ve tablolar kurulur. Elle çalıştırmak istenirse: `dotnet ef database update`.
 - **Örnek veri otomatik eklenir (seed):** roller, yönetici hesabı, 2 klinik (çalışma saatleri), 11 hizmet, 5 uzmanlık alanı, 4 hekim (giriş hesaplarıyla, müsaitlikleriyle), 2 üye, 3 evcil hayvan, 4 aşı kaydı ve her durumda randevular. Seed tekrar çalıştırılsa kayıtları çoğaltmaz.
@@ -396,6 +396,9 @@ Görüntüler `docs/screenshots/` klasöründedir (1366×768 tarayıcı penceres
 
 ![Hekim paneli](docs/screenshots/12_veteriner_paneli_bekleyen.png)
 *Hekim paneli: onay bekleyen randevu ve Onayla / Reddet düğmeleri.*
+
+![Red nedeni](docs/screenshots/12b_veteriner_red_nedeni.png)
+*Reddet düğmesi: red nedeni zorunludur, hayvan sahibine randevu detayında gösterilir.*
 
 ![Muayene notu](docs/screenshots/13_muayene_notu_formu.png)
 *Muayene notu formu (teşhis, tedavi, not, ölçülen kilo).*
