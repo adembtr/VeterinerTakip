@@ -1,0 +1,68 @@
+@model List<Veterinarian>
+@{
+    ViewData["Title"] = "Veteriner Hekimler";
+}
+<partial name="_AdminNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Veteriner Hekimler</h1>
+    <a class="btn btn-primary" asp-action="Create">+ Yeni Hekim</a>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-auto">
+        <select name="clinicId" class="form-select" asp-items="ViewBag.Clinics" onchange="this.form.submit()">
+            <option value="">Tüm klinikler</option>
+        </select>
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Bu filtreye uygun hekim yok.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white">
+            <thead>
+                <tr>
+                    <th>Hekim</th>
+                    <th>Klinik</th>
+                    <th>Uzmanlık Alanları</th>
+                    <th class="text-center">Hizmet</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model)
+                {
+                    <tr>
+                        <td>
+                            <strong>@v.FullName</strong>
+                            @if (v.UserId == null)
+                            {
+                                <br /><span class="badge bg-warning text-dark">Giriş hesabı yok</span>
+                            }
+                        </td>
+                        <td>@v.Clinic.Name</td>
+                        <td>
+                            @foreach (var s in v.Specialties.OrderBy(s => s.Name))
+                            {
+                                <span class="badge bg-light text-dark border me-1">@s.Name</span>
+                            }
+                        </td>
+                        <td class="text-center">@v.Services.Count</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Availability" asp-route-id="@v.Id">Müsaitlik</a>
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@v.Id">Düzenle</a>
+                            <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
+                                  data-confirm="@v.FullName kaydını silmek istediğinize emin misiniz? Giriş hesabı üye rolüne çevrilir.">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

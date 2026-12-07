@@ -1,0 +1,64 @@
+@model WorkingHoursViewModel
+@{
+    ViewData["Title"] = "Çalışma Saatleri";
+}
+<partial name="_AdminNav" />
+<div class="card">
+    <div class="card-body p-4">
+        <h1 class="h4 mb-1">Çalışma Saatleri</h1>
+        <p class="text-muted">@Model.ClinicName — kapalı günlerde saatler dikkate alınmaz.</p>
+        <form asp-action="WorkingHours" asp-route-id="@Model.ClinicId" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <input type="hidden" asp-for="ClinicId" />
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Gün</th>
+                        <th>Açık mı?</th>
+                        <th>Açılış</th>
+                        <th>Kapanış</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Days.Count; i++)
+                    {
+                        <tr class="vt-hour-row">
+                            <td>
+                                <input type="hidden" asp-for="Days[i].DayOfWeek" />
+                                <strong>@DayNames.Turkish(Model.Days[i].DayOfWeek)</strong>
+                            </td>
+                            <td>
+                                <div class="form-check form-switch">
+                                    <input asp-for="Days[i].IsOpen" class="form-check-input vt-open-toggle" />
+                                </div>
+                            </td>
+                            <td>
+                                <input asp-for="Days[i].OpenTime" type="time" class="form-control form-control-sm vt-time" />
+                                <span asp-validation-for="Days[i].OpenTime" class="text-danger small"></span>
+                            </td>
+                            <td>
+                                <input asp-for="Days[i].CloseTime" type="time" class="form-control form-control-sm vt-time" />
+                                <span asp-validation-for="Days[i].CloseTime" class="text-danger small"></span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a class="btn btn-link" asp-action="Index">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Kapalı günlerin saat kutularını soluk göster
+        function refreshRow(row) {
+            var open = row.find('.vt-open-toggle').is(':checked');
+            row.find('.vt-time').toggleClass('opacity-50', !open);
+        }
+        $('.vt-hour-row').each(function () { refreshRow($(this)); });
+        $('.vt-open-toggle').on('change', function () { refreshRow($(this).closest('tr')); });
+    </script>
+}

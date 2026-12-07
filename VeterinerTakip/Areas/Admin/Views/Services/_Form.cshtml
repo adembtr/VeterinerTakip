@@ -1,0 +1,45 @@
+@model ServiceFormViewModel
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<input type="hidden" asp-for="Id" />
+<div class="mb-3">
+    <label asp-for="ClinicId" class="form-label"></label>
+    @if (Model.Id == 0)
+    {
+        <select asp-for="ClinicId" asp-items="Model.Clinics" class="form-select">
+            <option value="0">-- Klinik seçiniz --</option>
+        </select>
+        <span asp-validation-for="ClinicId" class="text-danger small"></span>
+    }
+    else
+    {
+        @* Hizmetin kliniği değiştirilemez *@
+        <input type="hidden" asp-for="ClinicId" />
+        <input type="text" class="form-control" value="@Model.ClinicName" readonly />
+    }
+</div>
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger small"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    <span asp-validation-for="Description" class="text-danger small"></span>
+</div>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="DurationMinutes" class="form-label"></label>
+        <input asp-for="DurationMinutes" class="form-control" />
+        <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Price" class="form-label"></label>
+        <input asp-for="Price" class="form-control" placeholder="ör. 450.00" />
+        <span asp-validation-for="Price" class="text-danger small"></span>
+    </div>
+</div>
+<div class="form-check mb-3">
+    <input asp-for="IsActive" class="form-check-input" />
+    <label asp-for="IsActive" class="form-check-label"></label>
+</div>

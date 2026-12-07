@@ -1,0 +1,39 @@
+@model VeterinarianFormViewModel
+@{
+    ViewData["Title"] = "Yeni Veteriner Hekim";
+}
+<partial name="_AdminNav" />
+<div class="card">
+    <div class="card-body p-4">
+        <h1 class="h4 mb-3">Yeni Veteriner Hekim</h1>
+        <form asp-action="Create" method="post" novalidate>
+            <partial name="_Form" model="Model" />
+
+            <h2 class="h5 mt-2">Giriş Hesabı</h2>
+            <p class="text-muted small">
+                Hekim bu hesapla giriş yapıp kendi randevularını yönetir. E-posta sistemde kayıtlıysa o hesap hekime bağlanır
+                (şifre gerekmez); değilse girilen şifreyle yeni hesap açılır.
+            </p>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="AccountEmail" class="form-label"></label>
+                    <input asp-for="AccountEmail" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="AccountEmail" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="AccountPassword" class="form-label"></label>
+                    <input asp-for="AccountPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="AccountPassword" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a class="btn btn-link" asp-action="Index">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_ServiceFilterScript" />
+}

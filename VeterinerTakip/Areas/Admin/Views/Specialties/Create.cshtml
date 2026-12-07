@@ -1,0 +1,25 @@
+@model SpecialtyFormViewModel
+@{
+    ViewData["Title"] = "Yeni Uzmanlık Alanı";
+}
+<partial name="_AdminNav" />
+<div class="card">
+    <div class="card-body p-4">
+        <h1 class="h4 mb-3">Yeni Uzmanlık Alanı</h1>
+        <form asp-action="Create" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <input type="hidden" asp-for="Id" />
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" placeholder="ör. Ortopedi" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a class="btn btn-link" asp-action="Index">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,14 @@
+<script>
+    // Klinik değişince sadece o kliniğin hizmetlerini göster; diğer kliniklerin seçili hizmetlerini kaldır
+    function filterServices() {
+        var clinicId = $('#vt-clinic').val();
+        $('#vt-no-clinic').toggle(clinicId === '0' || clinicId === '');
+        $('.vt-service').each(function () {
+            var match = String($(this).data('clinic')) === clinicId;
+            $(this).toggle(match);
+            if (!match) { $(this).find('input').prop('checked', false); }
+        });
+    }
+    $('#vt-clinic').on('change', filterServices);
+    filterServices();
+</script>

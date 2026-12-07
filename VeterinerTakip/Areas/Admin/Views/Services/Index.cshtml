@@ -1,0 +1,74 @@
+@model ServiceListViewModel
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+<partial name="_AdminNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Hizmetler</h1>
+    <a class="btn btn-primary" asp-action="Create" asp-route-clinicId="@Model.ClinicId">+ Yeni Hizmet</a>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-auto">
+        <select name="clinicId" class="form-select" asp-items="Model.Clinics" onchange="this.form.submit()">
+            <option value="">Tüm klinikler</option>
+        </select>
+    </div>
+    <noscript><div class="col-auto"><button class="btn btn-outline-secondary">Filtrele</button></div></noscript>
+</form>
+
+@if (!Model.Services.Any())
+{
+    <div class="alert alert-info">Bu filtreye uygun hizmet yok.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white">
+            <thead>
+                <tr>
+                    <th>Hizmet</th>
+                    <th>Klinik</th>
+                    <th class="text-end">Süre</th>
+                    <th class="text-end">Ücret</th>
+                    <th class="text-center">Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Services)
+                {
+                    <tr class="@(s.IsActive ? "" : "text-muted")">
+                        <td>
+                            <strong>@s.Name</strong>
+                            @if (!string.IsNullOrEmpty(s.Description))
+                            {
+                                <br /><small class="text-muted">@s.Description</small>
+                            }
+                        </td>
+                        <td>@s.Clinic.Name</td>
+                        <td class="text-end text-nowrap">@s.DurationMinutes dk</td>
+                        <td class="text-end text-nowrap">@s.Price.ToString("N2") ₺</td>
+                        <td class="text-center">
+                            @if (s.IsActive)
+                            {
+                                <span class="badge bg-success">Aktif</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Pasif</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@s.Id">Düzenle</a>
+                            <form asp-action="Delete" asp-route-id="@s.Id" asp-route-clinicId="@Model.ClinicId" method="post" class="d-inline"
+                                  data-confirm="&quot;@s.Name&quot; hizmetini silmek istediğinize emin misiniz? (Randevusu varsa pasif yapılır.)">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

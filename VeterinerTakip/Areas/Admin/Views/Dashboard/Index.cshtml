@@ -1,0 +1,57 @@
+@model DashboardStats
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+<partial name="_AdminNav" />
+<h1 class="h3 mb-4">Genel Bakış</h1>
+
+<div class="row g-3">
+    @{
+        var cards = new (string Title, int Value, string Controller)[]
+        {
+            ("Klinik", Model.ClinicCount, "Clinics"),
+            ("Veteriner Hekim", Model.VeterinarianCount, "Veterinarians"),
+            ("Aktif Hizmet", Model.ActiveServiceCount, "Services"),
+            ("Üye (Hayvan Sahibi)", Model.MemberCount, "Users"),
+        };
+    }
+    @foreach (var card in cards)
+    {
+        <div class="col-6 col-lg-3">
+            <a class="text-decoration-none" asp-controller="@card.Controller" asp-action="Index">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="vt-stat">@card.Value</div>
+                        <div class="text-muted">@card.Title</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    }
+    <div class="col-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="vt-stat">@Model.PetCount</div>
+                <div class="text-muted">Kayıtlı Evcil Hayvan</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card h-100 border-start border-4 border-warning">
+            <div class="card-body">
+                <div class="vt-stat text-warning">@Model.PendingAppointmentCount</div>
+                <div class="text-muted">Onay Bekleyen Randevu</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-body">
+        <h2 class="h5">Hızlı İşlemler</h2>
+        <a class="btn btn-outline-primary btn-sm me-2 mb-2" asp-controller="Clinics" asp-action="Create">Klinik Ekle</a>
+        <a class="btn btn-outline-primary btn-sm me-2 mb-2" asp-controller="Services" asp-action="Create">Hizmet Ekle</a>
+        <a class="btn btn-outline-primary btn-sm me-2 mb-2" asp-controller="Veterinarians" asp-action="Create">Veteriner Hekim Ekle</a>
+        <a class="btn btn-outline-primary btn-sm mb-2" asp-controller="Users" asp-action="Index">Kullanıcıları Yönet</a>
+    </div>
+</div>

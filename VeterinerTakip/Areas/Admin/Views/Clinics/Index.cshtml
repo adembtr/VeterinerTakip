@@ -1,0 +1,58 @@
+@model List<Clinic>
+@{
+    ViewData["Title"] = "Klinikler";
+}
+<partial name="_AdminNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Klinikler</h1>
+    <a class="btn btn-primary" asp-action="Create">+ Yeni Klinik</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz klinik eklenmemiş.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white">
+            <thead>
+                <tr>
+                    <th>Klinik</th>
+                    <th>Adres</th>
+                    <th>Telefon</th>
+                    <th class="text-center">Hizmet</th>
+                    <th class="text-center">Hekim</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td>
+                            <strong>@c.Name</strong><br />
+                            <small class="text-muted">@c.Email</small>
+                        </td>
+                        <td class="small">@c.Address</td>
+                        <td class="text-nowrap">@c.Phone</td>
+                        <td class="text-center">
+                            <a asp-controller="Services" asp-action="Index" asp-route-clinicId="@c.Id">@c.Services.Count</a>
+                        </td>
+                        <td class="text-center">
+                            <a asp-controller="Veterinarians" asp-action="Index" asp-route-clinicId="@c.Id">@c.Veterinarians.Count</a>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="WorkingHours" asp-route-id="@c.Id">Çalışma Saatleri</a>
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@c.Id">Düzenle</a>
+                            <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
+                                  data-confirm="&quot;@c.Name&quot; kliniğini silmek istediğinize emin misiniz?">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

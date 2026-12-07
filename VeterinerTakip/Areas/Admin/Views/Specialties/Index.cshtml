@@ -1,0 +1,37 @@
+@model List<Specialty>
+@{
+    ViewData["Title"] = "Uzmanlık Alanları";
+}
+<partial name="_AdminNav" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Uzmanlık Alanları</h1>
+    <a class="btn btn-primary" asp-action="Create">+ Yeni Uzmanlık Alanı</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white">
+        <thead>
+            <tr>
+                <th>Uzmanlık Alanı</th>
+                <th class="text-center">Hekim Sayısı</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td>@s.Name</td>
+                    <td class="text-center">@s.Veterinarians.Count</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@s.Id">Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline"
+                              data-confirm="&quot;@s.Name&quot; uzmanlık alanını silmek istediğinize emin misiniz? Hekimlerden de kaldırılır.">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

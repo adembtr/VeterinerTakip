@@ -1,0 +1,90 @@
+@model UserIndexViewModel
+@{
+    ViewData["Title"] = "Kullanıcılar";
+}
+<partial name="_AdminNav" />
+<h1 class="h3 mb-3">Kullanıcılar</h1>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input type="search" name="q" value="@Model.Query" class="form-control" placeholder="Ad, soyad veya e-posta ara" />
+    </div>
+    <div class="col-md-3">
+        <select name="role" class="form-select">
+            <option value="">Tüm roller</option>
+            @foreach (var r in Roles.All)
+            {
+                <option value="@r" selected="@(Model.Role == r)">@Roles.DisplayName(r)</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Ara</button>
+        <a class="btn btn-link" asp-action="Index">Temizle</a>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white">
+        <thead>
+            <tr>
+                <th>Ad Soyad</th>
+                <th>E-posta</th>
+                <th>Rol</th>
+                <th class="text-center">Evcil Hayvan</th>
+                <th>Kayıt</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Users.Any())
+            {
+                <tr><td colspan="6" class="text-center text-muted">Kullanıcı bulunamadı.</td></tr>
+            }
+            @foreach (var u in Model.Users)
+            {
+                var isSelf = u.Id == Model.CurrentUserId;
+                <tr>
+                    <td>@u.FullName @if (isSelf) { <span class="badge bg-info text-dark">Siz</span> }</td>
+                    <td>@u.Email</td>
+                    <td>
+                        @if (u.VeterinarianName != null || isSelf)
+                        {
+                            @* Hekim hesaplarının rolü hekim kaydından, kendi rolünüz ise hiç değiştirilemez *@
+                            <span>@Roles.DisplayName(u.Role)</span>
+                            @if (u.VeterinarianName != null)
+                            {
+                                <br /><small class="text-muted">Hekim kaydı: @u.VeterinarianName</small>
+                            }
+                        }
+                        else
+                        {
+                            <form asp-action="ChangeRole" asp-route-id="@u.Id" method="post" class="d-flex gap-1">
+                                <input type="hidden" name="q" value="@Model.Query" />
+                                <input type="hidden" name="filterRole" value="@Model.Role" />
+                                <select name="role" class="form-select form-select-sm" style="width:auto">
+                                    <option value="@Roles.Uye" selected="@(u.Role == Roles.Uye)">@Roles.DisplayName(Roles.Uye)</option>
+                                    <option value="@Roles.Admin" selected="@(u.Role == Roles.Admin)">@Roles.DisplayName(Roles.Admin)</option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Değiştir</button>
+                            </form>
+                        }
+                    </td>
+                    <td class="text-center">@u.PetCount</td>
+                    <td class="small text-nowrap">@u.CreatedAt.ToString("dd.MM.yyyy")</td>
+                    <td class="text-end">
+                        @if (!isSelf)
+                        {
+                            <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline"
+                                  data-confirm="@u.FullName (@u.Email) hesabını silmek istediğinize emin misiniz? Evcil hayvan kayıtları da silinir.">
+                                <input type="hidden" name="q" value="@Model.Query" />
+                                <input type="hidden" name="filterRole" value="@Model.Role" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

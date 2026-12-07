@@ -1,0 +1,24 @@
+@model VeterinarianFormViewModel
+@{
+    ViewData["Title"] = "Veteriner Hekim Düzenle";
+}
+<partial name="_AdminNav" />
+<div class="card">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start">
+            <h1 class="h4 mb-3">Veteriner Hekim Düzenle</h1>
+            <span class="small text-muted">Giriş hesabı: <strong>@(Model.LinkedAccountEmail ?? "yok")</strong></span>
+        </div>
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate>
+            <partial name="_Form" model="Model" />
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a class="btn btn-outline-secondary" asp-action="Availability" asp-route-id="@Model.Id">Müsaitlik Saatleri</a>
+            <a class="btn btn-link" asp-action="Index">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_ServiceFilterScript" />
+}
