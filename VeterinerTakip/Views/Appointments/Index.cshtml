@@ -1,0 +1,83 @@
+@model AppointmentListViewModel
+@{
+    ViewData["Title"] = "Randevularım";
+    var statuses = Enum.GetValues<AppointmentStatus>();
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Randevularım</h1>
+    @if (Model.CanBook)
+    {
+        <a class="btn btn-primary" asp-action="Create">+ Randevu Al</a>
+    }
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-3">
+        <label class="form-label small" for="status">Durum</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">Tümü</option>
+            @foreach (var s in statuses)
+            {
+                <option value="@s" selected="@(Model.Status == s)">@DisplayHelpers.StatusText(s)</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small" for="from">Başlangıç tarihi</label>
+        <input type="date" id="from" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small" for="to">Bitiş tarihi</label>
+        <input type="date" id="to" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-outline-primary">Filtrele</button>
+        <a class="btn btn-link" asp-action="Index">Temizle</a>
+    </div>
+</form>
+
+@if (!Model.Appointments.Any())
+{
+    <div class="alert alert-info">Bu filtreye uygun randevu yok.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white">
+            <thead>
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Evcil Hayvan</th>
+                    <th>Hizmet</th>
+                    <th>Hekim / Klinik</th>
+                    <th class="text-end">Ücret</th>
+                    <th>Durum</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model.Appointments)
+                {
+                    <tr class="@(a.StartTime < DateTime.Now ? "text-muted" : "")">
+                        <td class="text-nowrap">
+                            @a.StartTime.ToString("dd.MM.yyyy")<br />
+                            <small>@a.StartTime.ToString("HH:mm")-@a.EndTime.ToString("HH:mm")</small>
+                        </td>
+                        <td>
+                            @a.Pet.Name
+                            @if (a.Pet.OwnerId != Model.CurrentUserId)
+                            {
+                                <br /><small class="text-muted">@a.Pet.Owner.FirstName @a.Pet.Owner.LastName</small>
+                            }
+                        </td>
+                        <td>@a.Service.Name <small class="text-muted">(@a.DurationMinutes dk)</small></td>
+                        <td>@a.Veterinarian.FullName<br /><small class="text-muted">@a.Clinic.Name</small></td>
+                        <td class="text-end text-nowrap">@a.Price.ToString("N2") ₺</td>
+                        <td><span class="badge @DisplayHelpers.StatusCss(a.Status)">@DisplayHelpers.StatusText(a.Status)</span></td>
+                        <td><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@a.Id">Detay</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

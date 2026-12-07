@@ -1,0 +1,36 @@
+@* Randevu reddetme penceresi. Kullanım: data-bs-toggle="modal" data-bs-target="#rejectModal"
+   data-reject-url="/Appointments/Reject/5" data-reject-title="Pamuk - 10.12.2026 10:00" olan bir buton. *@
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content" id="rejectForm" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="rejectModalLabel">Randevuyu Reddet</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-2" id="rejectModalTitle"></p>
+                <label for="rejectReason" class="form-label">Red nedeni</label>
+                <textarea id="rejectReason" name="reason" class="form-control" rows="3" maxlength="500"
+                          data-val="true" data-val-required="Red nedeni zorunludur."
+                          data-val-length="Red nedeni en fazla 500 karakter olabilir." data-val-length-max="500"></textarea>
+                <span class="text-danger small field-validation-valid" data-valmsg-for="reason" data-valmsg-replace="true"></span>
+                <div class="form-text">Neden, hayvan sahibine randevu detayında gösterilir.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-link" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-danger">Reddet</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    // Pencere açılırken formun adresini tıklanan butondaki randevuya göre ayarla
+    document.getElementById('rejectModal').addEventListener('show.bs.modal', function (e) {
+        var button = e.relatedTarget;
+        document.getElementById('rejectForm').action = button.getAttribute('data-reject-url');
+        document.getElementById('rejectModalTitle').textContent = button.getAttribute('data-reject-title');
+        document.getElementById('rejectReason').value = '';
+    });
+</script>

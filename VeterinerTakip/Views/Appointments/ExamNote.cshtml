@@ -1,0 +1,52 @@
+@model ExamNoteFormViewModel
+@{
+    var a = Model.Appointment!;
+    ViewData["Title"] = "Muayene Notu";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-1">Muayene Notu</h1>
+                <p class="text-muted">
+                    @a.Pet.Name (@a.Pet.Species) · @a.Service.Name · @a.StartTime.ToString("dd.MM.yyyy HH:mm") · @a.Veterinarian.FullName
+                </p>
+                @if (!string.IsNullOrEmpty(a.OwnerNote))
+                {
+                    <div class="alert alert-light border small"><strong>Sahip notu:</strong> @a.OwnerNote</div>
+                }
+                <form asp-action="ExamNote" asp-route-id="@Model.AppointmentId" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <input type="hidden" asp-for="AppointmentId" />
+                    <div class="mb-3">
+                        <label asp-for="Diagnosis" class="form-label"></label>
+                        <input asp-for="Diagnosis" class="form-control" />
+                        <span asp-validation-for="Diagnosis" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Treatment" class="form-label"></label>
+                        <textarea asp-for="Treatment" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="Treatment" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3" style="max-width:240px">
+                        <label asp-for="MeasuredWeightKg" class="form-label"></label>
+                        <input asp-for="MeasuredWeightKg" class="form-control" />
+                        <div class="form-text">Bu alanı doldurursanız evcil hayvanın kilo bilgisi de bu değerle güncellenir.</div>
+                        <span asp-validation-for="MeasuredWeightKg" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Kaydet ve Randevuyu Tamamla</button>
+                    <a class="btn btn-link" asp-action="Details" asp-route-id="@Model.AppointmentId">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
