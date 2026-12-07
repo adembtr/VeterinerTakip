@@ -34,6 +34,7 @@ public class PetInputDto
     [Display(Name = "Kilo (kg)")]
     public decimal? WeightKg { get; set; }
 
+    [EnumDataType(typeof(PetGender), ErrorMessage = "Geçerli bir cinsiyet seçiniz.")]
     [Display(Name = "Cinsiyet")]
     public PetGender Gender { get; set; } = PetGender.Unknown;
 

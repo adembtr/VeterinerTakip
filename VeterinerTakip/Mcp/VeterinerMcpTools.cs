@@ -228,8 +228,11 @@ public class VeterinerMcpTools
     }
 
     // Çakışmada öneri: aynı hekimin o günkü en yakın boş saatleri; o gün yoksa sonraki 7 günün ilk boş saatleri
+    // Geçmiş bir saat istendiyse arama bugünden (şu andan) başlar
     private async Task<List<string>> NearbySlotsAsync(int serviceId, int vetId, int petId, DateTime requested)
     {
+        if (requested < DateTime.Now)
+            requested = DateTime.Now;
         var day = DateOnly.FromDateTime(requested);
         var sameDay = (await _appointments.GetAvailableSlotsAsync(serviceId, day, vetId: vetId, petId: petId))
             .SelectMany(v => v.Times.Select(t => day.ToDateTime(t)))

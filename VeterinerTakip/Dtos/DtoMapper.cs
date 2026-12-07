@@ -27,7 +27,7 @@ public static class DtoMapper
     public static VeterinarianSummaryDto ToSummaryDto(this Veterinarian v, string? clinicName = null) =>
         new(v.Id, v.FullName, v.ClinicId, clinicName ?? v.Clinic?.Name,
             v.Specialties.Select(s => s.Name).OrderBy(n => n).ToList(),
-            v.Services.Select(s => s.Id).OrderBy(id => id).ToList());
+            v.Services.Where(s => s.IsActive).Select(s => s.Id).OrderBy(id => id).ToList()); // detaydaki gibi sadece aktif hizmetler
 
     public static VeterinarianDetailDto ToDetailDto(this Veterinarian v) =>
         new(v.Id, v.FullName, v.Title, v.Bio, v.ClinicId, v.Clinic.Name,

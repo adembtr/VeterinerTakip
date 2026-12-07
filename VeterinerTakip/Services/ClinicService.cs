@@ -30,6 +30,7 @@ public class ClinicService : IClinicService
             .Include(c => c.WorkingHours)
             .Include(c => c.Services.Where(s => s.IsActive).OrderBy(s => s.Name))
             .Include(c => c.Veterinarians).ThenInclude(v => v.Specialties)
+            .Include(c => c.Veterinarians).ThenInclude(v => v.Services) // API'deki serviceIds için
             .AsSplitQuery()
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == id);
