@@ -1,0 +1,22 @@
+# Build output
+bin/
+obj/
+
+# IDE / user specific
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# SQLite database (created at runtime by migrations)
+*.db
+*.db-shm
+*.db-wal
+
+# User uploaded files (pet photos)
+wwwroot/uploads/
+
+# OS
+.DS_Store
+Thumbs.db
