@@ -251,6 +251,7 @@ erDiagram
 IDOR (Insecure Direct Object Reference), kullanıcının URL'deki Id'yi değiştirerek başkasının kaydına ulaşmasıdır. Burada kontrol denetleyicide değil **servis katmanında ve sorgunun kendisinde** yapılır:
 
 1. Her servis metodu `UserScope` alır ve sorguyu **kapsama göre filtreleyerek** başlatır (`PetService.Visible`, `AppointmentService.Visible`). Üye yalnızca kendi hayvanlarını, veteriner kendi randevularını ve hastalarını, admin her şeyi görür. Id'ye göre arama bile bu filtreli sorgunun üzerinde yapılır.
+   - **Veterinerin hastası:** kendisine alınmış `Bekliyor`, `Onaylandı` veya `Tamamlandı` durumunda randevusu olan hayvan. İptal edilen / reddedilen randevu hayvana erişim vermez. Veteriner hastasının bilgisini ve aşılarını görür, aşı kaydı ekleyip düzenleyebilir; hayvan sayfasında **sadece kendi randevularını ve muayene notlarını** görür (başka hekimin randevu ve notları gösterilmez). Bu kural MVC sayfalarında, REST API'de ve MCP'de aynıdır.
 2. Kayıt kullanıcının kapsamında **değilse** sistem "yok" gibi davranır: **404 Not Found**. Böylece Id'nin var olup olmadığı bile sızmaz (403 olsaydı "bu kayıt var ama senin değil" bilgisi verilirdi).
 3. Kayıt görünür ama işlem yetki dışıysa (ör. veteriner hastasının bilgisini düzenlemek istedi, veteriner üyenin randevusunu iptal etmek istedi) **403 Forbidden** döner.
 4. Aynı servisler MVC sayfalarında, REST API'de ve MCP araçlarında kullanıldığı için üç yolun hiçbirinde ayrı bir yetki kodu yoktur; biri açık bırakılamaz.
@@ -265,9 +266,9 @@ Randevu oluşturma ve değiştirme tek yerde, `AppointmentService` içinde denet
 
 1. Hayvan, kullanıcının görebildiği bir hayvan olmalı (değilse 404).
 2. Klinik var olmalı; hizmet o klinikte verilmeli ve **aktif** olmalı; hekim o klinikte çalışmalı ve seçilen hizmeti **vermeli**.
-3. Saat **gelecekte** olmalı ve **15 dakikalık ızgaraya** oturmalı (10:00, 10:15, 10:30 ...).
+3. Saat **gelecekte** olmalı ve **15 dakikalık ızgaraya** oturmalı (10:00, 10:15, 10:30 ...; saniye ve daha küçük birimler de sıfır olmalı).
 4. Klinik o gün **açık** olmalı; başlangıç açılış-kapanış saatleri içinde olmalı; hizmet **kapanıştan önce bitmeli** (süre hizmetten gelir).
-5. Hekimin o günkü **müsaitlik aralıklarından biri** randevu aralığını tamamen kapsamalı.
+5. Hekimin o günkü **müsaitlik aralıklarından biri** randevu aralığını tamamen kapsamalı. Uç uca eklenmiş aralıklar tek aralık sayılır (ör. 10:00-12:00 ve 12:00-14:00 → 11:45'te başlayan 40 dakikalık hizmet alınabilir).
 6. **Hekim çakışması:** aynı hekimin başka aktif randevusuyla süre bazlı çakışmamalı. İki aralık `[s1, e1)` ve `[s2, e2)` için `s1 < e2 && s2 < e1` ise çakışır; böylece 10:00-10:30 randevusunun yanına 10:30'da yeni randevu alınabilir ama 10:15'te alınamaz.
 7. **Hayvan çakışması:** aynı hayvan aynı sürede başka bir hekimde de olsa iki yerde olamaz.
 8. Sadece `Bekliyor` ve `Onaylandı` randevular saati kapatır; iptal / reddedilen / tamamlanan randevular yeni randevuyu engellemez.
@@ -307,13 +308,14 @@ Aşı kaydının durumu `VaccinationStatusCalculator` ile hesaplanır (bugüne g
 | **Yaklaşıyor** | Sonraki doz tarihine en fazla 30 gün var. |
 | **Planlandı** | Sonraki doz tarihi 30 günden uzakta. |
 
-Ana sayfada ve "Aşı Takvimim" sayfasında önce geciken, sonra yaklaşan aşılar listelenir. Ek kurallar: aşının yapıldığı tarih gelecekte olamaz; sonraki doz tarihi yapıldığı tarihten sonra olmalıdır.
+Ana sayfada ve "Aşı Takvimim" sayfasında önce geciken, sonra yaklaşan aşılar listelenir. Ek kurallar: aşının yapıldığı tarih gelecekte ve hayvanın doğum tarihinden önce olamaz; sonraki doz tarihi yapıldığı tarihten sonra olmalıdır (doğum tarihi de ilk aşı tarihinden sonraya alınamaz).
 
 ### Doğrulama (istemci + sunucu)
 
-- **İstemci:** jQuery Validation / Unobtrusive; Türkçe hata mesajları. Özel kurallar (`NotInFuture`, `NotInPast`, `DateAfter`, `AllowedImage`) `wwwroot/js/validation-rules.js` ile tarayıcıya da tanıtılır; ondalık ayırıcı noktadır (4.25).
+- **İstemci:** jQuery Validation / Unobtrusive; Türkçe hata mesajları. Özel kurallar (`NotInFuture`, `NotInPast`, `DateAfter`, `AllowedImage`) `wwwroot/js/validation-rules.js` ile tarayıcıya da tanıtılır; ondalık ayırıcı noktadır (4.25). jQuery Validation'ın HTML `min` / `max` / `step` özniteliklerinden ürettiği hazır kurallar da Türkçe mesaj verir; hazır `step` kuralı `type="time"` alanını desteklemediği için randevu saatindeki 15 dakika kontrolü bu dosyada yazılmıştır.
 - **Sunucu:** aynı kurallar `ViewModels` üzerindeki öznitelikler (`[Required]`, `[StringLength]`, `[Range]`, `[EmailAddress]`, özel öznitelikler) ve servis katmanındaki iş kurallarıyla tekrar denetlenir; istemci doğrulaması atlansa bile veri bozulmaz. Tüm POST formlarında antiforgery (CSRF) belirteci zorunludur.
-- **Fotoğraf yükleme:** en fazla 2 MB; uzantı (jpg, jpeg, png, webp) **ve dosya imzası (magic bytes)** denetlenir; dosya rastgele GUID adıyla kaydedilir.
+- **Fotoğraf yükleme:** en fazla 2 MB, boş dosya kabul edilmez; uzantı (jpg, jpeg, png, webp) **ve dosya imzası (magic bytes)** denetlenir; dosya rastgele GUID adıyla kaydedilir. 10 MB'ı aşan istekler Türkçe "Gönderilen dosya çok büyük" sayfasıyla reddedilir.
+- **Hata sayfaları:** gövdesi boş 404 / 400 / 413 cevapları ve beklenmeyen hatalar Türkçe sayfayla gösterilir (`/api` ve `/mcp` kendi JSON hata gövdesini döndürür).
 - **API:** doğrulama hataları `400` ve `{ "message": "...", "errors": { "alan": ["..."] } }` gövdesiyle döner.
 
 ## Kurulum ve Çalıştırma
@@ -328,7 +330,7 @@ cd VeterinerTakip                 # proje klasörü
 dotnet run --launch-profile http
 ```
 
-Uygulama **http://localhost:5228** adresinde açılır (`--launch-profile https` ile https://localhost:7249).
+Uygulama **http://localhost:5228** adresinde açılır (`--launch-profile https` ile https://localhost:7249). Profil kullanmadan da çalışır: `dotnet run --no-launch-profile --urls http://localhost:5228` (Production ortamı; derleme anında üretilen stil dosyası da sunulur).
 
 - **Migration otomatiktir:** uygulama başlarken `Database.Migrate()` çalışır; `veterinertakip.db` yoksa oluşturulur ve tablolar kurulur. Elle çalıştırmak istenirse: `dotnet ef database update`.
 - **Örnek veri otomatik eklenir (seed):** roller, yönetici hesabı, 2 klinik (çalışma saatleri), 11 hizmet, 5 uzmanlık alanı, 4 hekim (giriş hesaplarıyla, müsaitlikleriyle), 2 üye, 3 evcil hayvan, 4 aşı kaydı ve her durumda randevular. Seed tekrar çalıştırılsa kayıtları çoğaltmaz.
