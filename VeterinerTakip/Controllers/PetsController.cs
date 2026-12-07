@@ -11,7 +11,9 @@ namespace VeterinerTakip.Controllers;
 // Evcil hayvanlar. Kim neyi görür kuralı PetService'te; burada sadece sonuç gösterilir.
 public class PetsController : AppControllerBase
 {
-    private const long MaxRequestBytes = 3 * 1024 * 1024; // 2 MB fotoğraf + form alanları
+    // İstek boyutu üst sınırı. Fotoğraf sınırı (2 MB) PetPhotoStorage'da kontrol edilir ve formda Türkçe mesajla
+    // gösterilir; bu sınır sadece çok büyük istekleri keser (aşılırsa Home/StatusPage "dosya çok büyük" der).
+    public const long MaxRequestBytes = 10 * 1024 * 1024;
 
     private readonly IPetService _petService;
     private readonly IVaccinationService _vaccinationService;
@@ -104,6 +106,13 @@ public class PetsController : AppControllerBase
             return BadRequest();
 
         var scope = await _scopes.ForPrincipalAsync(User);
+        // Yetki, form doğrulamasından önce kontrol edilir (yetkisiz kullanıcı formu hiç görmez)
+        var pet = await _petService.GetDetailsAsync(scope, id);
+        if (pet == null)
+            return NotFound();
+        if (!_petService.CanEdit(scope, pet))
+            return Forbid();
+
         if (ModelState.IsValid)
         {
             var result = await _petService.UpdateAsync(scope, model.ToEntity(), model.Photo, model.RemovePhoto);
@@ -119,9 +128,6 @@ public class PetsController : AppControllerBase
         }
 
         // Formu yeniden gösterirken mevcut fotoğraf yolu sunucudan alınır (formdan gelen değere güvenilmez)
-        var pet = await _petService.GetDetailsAsync(scope, id);
-        if (pet == null)
-            return NotFound();
         model.ExistingPhotoPath = pet.PhotoPath;
         return View(model);
     }

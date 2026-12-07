@@ -24,7 +24,17 @@
                 </div>
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Evcil Hayvan</dt>
-                    <dd class="col-sm-8"><a asp-controller="Pets" asp-action="Details" asp-route-id="@a.PetId">@a.Pet.Name</a> (@a.Pet.Species)</dd>
+                    <dd class="col-sm-8">
+                        @if (p.CanViewPet)
+                        {
+                            <a asp-controller="Pets" asp-action="Details" asp-route-id="@a.PetId">@a.Pet.Name</a>
+                        }
+                        else
+                        {
+                            @a.Pet.Name
+                        }
+                        (@a.Pet.Species)
+                    </dd>
                     <dt class="col-sm-4">Hayvan Sahibi</dt>
                     <dd class="col-sm-8">@a.Pet.Owner.FirstName @a.Pet.Owner.LastName</dd>
                     <dt class="col-sm-4">Veteriner Hekim</dt>

@@ -22,7 +22,8 @@ public record VetSlots(int VeterinarianId, string VeterinarianName, int ClinicId
 
 // Kullanıcının bu randevu üzerinde yapabilecekleri (sayfadaki butonlar da servisteki kurallar da bunu kullanır)
 public record AppointmentPermissions(
-    bool CanEdit, bool CanCancel, bool CanApprove, bool CanReject, bool CanWriteNote, bool CanDelete);
+    bool CanEdit, bool CanCancel, bool CanApprove, bool CanReject, bool CanWriteNote, bool CanDelete,
+    bool CanViewPet);
 
 public interface IAppointmentService
 {

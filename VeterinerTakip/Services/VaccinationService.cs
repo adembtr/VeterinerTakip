@@ -61,10 +61,14 @@ public class VaccinationService : IVaccinationService
 
     public async Task<ServiceResult<Vaccination>> CreateAsync(UserScope scope, Vaccination vaccination)
     {
-        if (!await PetService.Visible(_db.Pets, scope).AnyAsync(p => p.Id == vaccination.PetId))
+        var birthDate = await PetService.Visible(_db.Pets, scope)
+            .Where(p => p.Id == vaccination.PetId)
+            .Select(p => (DateOnly?)p.BirthDate)
+            .FirstOrDefaultAsync();
+        if (birthDate == null)
             return ServiceResult<Vaccination>.NotFound("Evcil hayvan bulunamadı.");
 
-        var check = CheckDates(vaccination);
+        var check = CheckDates(vaccination, birthDate.Value);
         if (!check.Succeeded)
             return ServiceResult<Vaccination>.From(check);
 
@@ -77,11 +81,11 @@ public class VaccinationService : IVaccinationService
 
     public async Task<ServiceResult> UpdateAsync(UserScope scope, Vaccination vaccination)
     {
-        var entity = await Visible(scope).FirstOrDefaultAsync(v => v.Id == vaccination.Id);
+        var entity = await Visible(scope).Include(v => v.Pet).FirstOrDefaultAsync(v => v.Id == vaccination.Id);
         if (entity == null)
             return ServiceResult.NotFound("Aşı kaydı bulunamadı.");
 
-        var check = CheckDates(vaccination);
+        var check = CheckDates(vaccination, entity.Pet.BirthDate);
         if (!check.Succeeded)
             return check;
 
@@ -101,11 +105,14 @@ public class VaccinationService : IVaccinationService
         return ServiceResult<int>.Ok(entity.PetId, "Aşı kaydı silindi.");
     }
 
-    // Kurallar: yapıldığı tarih gelecekte olamaz; sonraki doz yapıldığı tarihten sonra olmalı
-    private static ServiceResult CheckDates(Vaccination v)
+    // Kurallar: yapıldığı tarih gelecekte ve hayvanın doğum tarihinden önce olamaz; sonraki doz yapıldığı tarihten sonra olmalı
+    private static ServiceResult CheckDates(Vaccination v, DateOnly birthDate)
     {
         if (v.DateGiven > Today)
             return ServiceResult.Invalid("Aşının yapıldığı tarih gelecekte olamaz.", nameof(Vaccination.DateGiven));
+        if (v.DateGiven < birthDate)
+            return ServiceResult.Invalid($"Aşının yapıldığı tarih, hayvanın doğum tarihinden ({birthDate:dd.MM.yyyy}) önce olamaz.",
+                nameof(Vaccination.DateGiven));
         if (v.NextDueDate.HasValue && v.NextDueDate <= v.DateGiven)
             return ServiceResult.Invalid("Sonraki doz tarihi, aşının yapıldığı tarihten sonra olmalıdır.", nameof(Vaccination.NextDueDate));
         return ServiceResult.Ok();

@@ -18,14 +18,22 @@ public class PetService : IPetService
         _userManager = userManager;
     }
 
-    // Yetki filtresi tek yerde: tüm sorgular buradan başlar (IDOR koruması)
+    // Veterinerin hastası sayılması için bu durumlardan birinde kendisine alınmış randevu olmalı.
+    // İptal edilen / reddedilen randevu hayvana erişim vermez.
+    public static readonly AppointmentStatus[] VetCareStatuses =
+        { AppointmentStatus.Bekliyor, AppointmentStatus.Onaylandi, AppointmentStatus.Tamamlandi };
+
+    // Yetki filtresi tek yerde: tüm sorgular buradan başlar (IDOR koruması).
+    // Üye: kendi hayvanları. Veteriner: kendi hastaları (yukarıdaki durumlarda kendisine randevusu olan hayvanlar).
+    // Admin: hepsi. Aşılar da aynı kuralı kullanır (VaccinationService).
     public static IQueryable<Pet> Visible(IQueryable<Pet> pets, UserScope scope)
     {
         if (scope.IsAdmin)
             return pets;
         if (scope.IsVet)
             return pets.Where(p => p.OwnerId == scope.UserId
-                                   || p.Appointments.Any(a => a.VeterinarianId == scope.VeterinarianId));
+                                   || p.Appointments.Any(a => a.VeterinarianId == scope.VeterinarianId
+                                                              && VetCareStatuses.Contains(a.Status)));
         return pets.Where(p => p.OwnerId == scope.UserId);
     }
 
@@ -42,17 +50,29 @@ public class PetService : IPetService
     public Task<List<string>> GetSpeciesAsync(UserScope scope) =>
         Visible(_db.Pets, scope).Select(p => p.Species).Distinct().OrderBy(s => s).ToListAsync();
 
-    public Task<Pet?> GetDetailsAsync(UserScope scope, int id) =>
-        Visible(_db.Pets, scope)
+    public async Task<Pet?> GetDetailsAsync(UserScope scope, int id)
+    {
+        var pet = await Visible(_db.Pets, scope)
             .Include(p => p.Owner)
             .Include(p => p.Vaccinations)
-            .Include(p => p.Appointments).ThenInclude(a => a.Service)
-            .Include(p => p.Appointments).ThenInclude(a => a.Veterinarian)
-            .Include(p => p.Appointments).ThenInclude(a => a.Clinic)
-            .Include(p => p.Appointments).ThenInclude(a => a.ExaminationNote)
-            .AsSplitQuery()
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == id);
+        if (pet == null)
+            return null;
+
+        // Randevular ve muayene notları randevu yetki kuralıyla süzülür: veteriner sadece kendi
+        // randevularını (ve notlarını) görür, başka hekimin kayıtları gelmez.
+        pet.Appointments = await AppointmentService.Visible(_db.Appointments, scope)
+            .Where(a => a.PetId == id)
+            .Include(a => a.Service)
+            .Include(a => a.Veterinarian)
+            .Include(a => a.Clinic)
+            .Include(a => a.ExaminationNote)
+            .AsSplitQuery()
+            .AsNoTracking()
+            .ToListAsync();
+        return pet;
+    }
 
     // Hayvan bilgisini sadece sahibi ve admin değiştirebilir (veteriner salt okunur görür)
     public bool CanEdit(UserScope scope, Pet pet) => scope.IsAdmin || pet.OwnerId == scope.UserId;
@@ -100,6 +120,13 @@ public class PetService : IPetService
         if (!check.Succeeded)
             return check;
 
+        // Doğum tarihi, kayıtlı aşıların yapıldığı tarihten sonraya alınamaz (aşı kuralının tersi)
+        var firstVaccine = await _db.Vaccinations.Where(v => v.PetId == entity.Id)
+            .OrderBy(v => v.DateGiven).Select(v => (DateOnly?)v.DateGiven).FirstOrDefaultAsync();
+        if (firstVaccine.HasValue && pet.BirthDate > firstVaccine.Value)
+            return ServiceResult.Invalid($"Doğum tarihi, ilk aşı kaydının tarihinden ({firstVaccine.Value:dd.MM.yyyy}) sonra olamaz.",
+                nameof(Pet.BirthDate));
+
         CopyFields(pet, entity);
 
         var oldPhoto = entity.PhotoPath;
@@ -146,6 +173,8 @@ public class PetService : IPetService
 
     private static ServiceResult CheckFields(Pet pet)
     {
+        if (!Enum.IsDefined(pet.Gender))
+            return ServiceResult.Invalid("Geçerli bir cinsiyet seçiniz.", nameof(Pet.Gender));
         if (pet.BirthDate > DateOnly.FromDateTime(DateTime.Today))
             return ServiceResult.Invalid("Doğum tarihi gelecekte olamaz.", nameof(Pet.BirthDate));
         if (pet.BirthDate < new DateOnly(1980, 1, 1))

@@ -45,7 +45,10 @@ public class AppointmentService : IAppointmentService
             CanReject: isOwnVetOrAdmin && a.Status == AppointmentStatus.Bekliyor,
             CanWriteNote: isOwnVetOrAdmin &&
                           ((a.Status == AppointmentStatus.Onaylandi && a.StartTime <= now) || a.Status == AppointmentStatus.Tamamlandi),
-            CanDelete: scope.IsAdmin);
+            CanDelete: scope.IsAdmin,
+            // Hayvan sayfası PetService.Visible kuralıyla aynı: veteriner iptal / red edilmiş randevudan hayvana erişemez
+            CanViewPet: isOwner || scope.IsAdmin ||
+                        (scope.IsVet && a.VeterinarianId == scope.VeterinarianId && PetService.VetCareStatuses.Contains(a.Status)));
     }
 
     // ================= Listeleme =================
@@ -308,12 +311,12 @@ public class AppointmentService : IAppointmentService
         {
             var ctx = await LoadContextAsync(service, id, date, petId, excludeAppointmentId);
             var times = new SortedSet<TimeOnly>();
-            foreach (var slot in ctx.VetSlotsOfDay)
+            foreach (var range in ctx.VetRanges)
             {
                 // Aralığın başlangıcını 15 dakikalık ızgaraya yuvarla (ör. 09:10 -> 09:15)
-                int minutes = slot.StartTime.Hour * 60 + slot.StartTime.Minute;
+                int minutes = range.Start.Hour * 60 + range.Start.Minute;
                 minutes = (minutes + SlotMinutes - 1) / SlotMinutes * SlotMinutes;
-                for (; minutes + service.DurationMinutes <= slot.EndTime.Hour * 60 + slot.EndTime.Minute; minutes += SlotMinutes)
+                for (; minutes + service.DurationMinutes <= range.End.Hour * 60 + range.End.Minute; minutes += SlotMinutes)
                 {
                     var start = date.ToDateTime(new TimeOnly(minutes / 60, minutes % 60));
                     if (CheckTime(ctx, start) == null) // randevu alırken kullanılan kontrolün aynısı
@@ -335,6 +338,7 @@ public class AppointmentService : IAppointmentService
         public string PetName { get; init; } = "";
         public ClinicWorkingHour? ClinicHours { get; init; }
         public List<VetAvailability> VetSlotsOfDay { get; init; } = new();
+        public List<(TimeOnly Start, TimeOnly End)> VetRanges { get; init; } = new();
         public List<Appointment> VetBusy { get; init; } = new();
         public List<Appointment> PetBusy { get; init; } = new();
     }
@@ -358,6 +362,7 @@ public class AppointmentService : IAppointmentService
             ClinicHours = await _db.ClinicWorkingHours.AsNoTracking()
                 .FirstOrDefaultAsync(w => w.ClinicId == service.ClinicId && w.DayOfWeek == date.DayOfWeek),
             VetSlotsOfDay = vet.Availabilities.Where(a => a.DayOfWeek == date.DayOfWeek).OrderBy(a => a.StartTime).ToList(),
+            VetRanges = MergeRanges(vet.Availabilities.Where(a => a.DayOfWeek == date.DayOfWeek)),
             VetBusy = await busy.Where(a => a.VeterinarianId == vetId).ToListAsync(),
             PetBusy = petId == null ? new List<Appointment>() : await busy.Where(a => a.PetId == petId).ToListAsync()
         };
@@ -392,7 +397,7 @@ public class AppointmentService : IAppointmentService
         // Geçmiş saat veya 15 dakikalık ızgara dışı saat: girdi hatası (API: 400). Alan adı verilmez; formda üstte gösterilir.
         if (r.Start <= DateTime.Now)
             return ServiceResult<BookingContext>.Invalid("Geçmiş bir tarih veya saate randevu alınamaz.");
-        if (r.Start.Minute % SlotMinutes != 0 || r.Start.Second != 0 || r.Start.Millisecond != 0)
+        if (!IsOnGrid(r.Start))
             return ServiceResult<BookingContext>.Invalid("Randevu saati 15 dakikalık aralıklarla seçilmelidir (ör. 10:00, 10:15, 10:30).");
 
         var ctx = await LoadContextAsync(service, vet.Id, DateOnly.FromDateTime(r.Start), r.PetId, excludeAppointmentId);
@@ -402,6 +407,28 @@ public class AppointmentService : IAppointmentService
             return ServiceResult<BookingContext>.Conflict(problem);
 
         return ServiceResult<BookingContext>.Ok(ctx);
+    }
+
+    // 15 dakikalık ızgara: saniye, milisaniye ve daha küçük birimler (tick) dahil tam olarak 00/15/30/45 olmalı
+    private static bool IsOnGrid(DateTime start) => start.Ticks % (SlotMinutes * TimeSpan.TicksPerMinute) == 0;
+
+    // Hekimin o günkü aralıkları; uç uca veya üst üste olanlar tek aralık sayılır (10:00-12:00 + 12:00-14:00 = 10:00-14:00)
+    private static List<(TimeOnly Start, TimeOnly End)> MergeRanges(IEnumerable<VetAvailability> slots)
+    {
+        var merged = new List<(TimeOnly Start, TimeOnly End)>();
+        foreach (var s in slots.OrderBy(x => x.StartTime))
+        {
+            if (merged.Count > 0 && s.StartTime <= merged[^1].End)
+            {
+                if (s.EndTime > merged[^1].End)
+                    merged[^1] = (merged[^1].Start, s.EndTime);
+            }
+            else
+            {
+                merged.Add((s.StartTime, s.EndTime));
+            }
+        }
+        return merged;
     }
 
     // Saat kuralları. Uygunsa null, değilse kullanıcıya gösterilecek neden döner.
@@ -416,7 +443,7 @@ public class AppointmentService : IAppointmentService
             return "Geçmiş bir tarih veya saate randevu alınamaz.";
 
         // 2) 15 dakikalık ızgarada olmalı
-        if (start.Minute % SlotMinutes != 0 || start.Second != 0 || start.Millisecond != 0)
+        if (!IsOnGrid(start))
             return "Randevu saati 15 dakikalık aralıklarla seçilmelidir (ör. 10:00, 10:15, 10:30).";
 
         // 3) Klinik o gün açık olmalı ve hizmet kapanıştan önce bitmeli
@@ -429,11 +456,11 @@ public class AppointmentService : IAppointmentService
         if (end.Date != start.Date || TimeOnly.FromDateTime(end) > hours.CloseTime)
             return $"Hizmet süresi ({duration} dk) kliniğin kapanış saatini ({hours.CloseTime:HH:mm}) aşıyor.";
 
-        // 4) Hekimin müsaitlik aralıklarından biri [başlangıç, bitiş) aralığını tamamen kapsamalı
+        // 4) Hekimin müsaitlik aralıklarından biri (uç uca olanlar birleştirilmiş) [başlangıç, bitiş) aralığını tamamen kapsamalı
         var endTime = TimeOnly.FromDateTime(end);
         if (!ctx.VetSlotsOfDay.Any())
             return $"{ctx.Vet.FullName} {day} günü çalışmıyor.";
-        if (!ctx.VetSlotsOfDay.Any(s => s.StartTime <= startTime && endTime <= s.EndTime))
+        if (!ctx.VetRanges.Any(r => r.Start <= startTime && endTime <= r.End))
         {
             var ranges = string.Join(", ", ctx.VetSlotsOfDay.Select(s => $"{s.StartTime:HH:mm}-{s.EndTime:HH:mm}"));
             return $"{ctx.Vet.FullName} bu saatte müsait değil ({duration} dk sürecek hizmet aralığa sığmalı). {day} müsaitliği: {ranges}.";

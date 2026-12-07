@@ -19,7 +19,14 @@ else
                         @a.StartTime.ToString("dd.MM ddd")<br /><strong>@a.StartTime.ToString("HH:mm")</strong>-@a.EndTime.ToString("HH:mm")
                     </td>
                     <td>
-                        <a asp-controller="Pets" asp-action="Details" asp-route-id="@a.PetId">@a.Pet.Name</a>
+                        @if (PetService.VetCareStatuses.Contains(a.Status))
+                        {
+                            <a asp-controller="Pets" asp-action="Details" asp-route-id="@a.PetId">@a.Pet.Name</a>
+                        }
+                        else
+                        {
+                            @a.Pet.Name @* iptal / red: hekim bu randevu üzerinden hayvan sayfasına erişemez *@
+                        }
                         <small class="text-muted">(@a.Pet.Species)</small><br />
                         <small class="text-muted">@a.Pet.Owner.FirstName @a.Pet.Owner.LastName</small>
                     </td>
