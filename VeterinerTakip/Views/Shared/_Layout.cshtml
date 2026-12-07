@@ -7,7 +7,10 @@
     var currentUser = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
     var area = ViewContext.RouteData.Values["area"]?.ToString();
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
     string Active(string c) => area == null && controller == c ? "active" : "";
+    // "Randevu Al" sayfası kendi düğmesiyle açıldığı için "Randevularım" bağlantısı onda vurgulanmaz
+    string ActiveList(string c) => area == null && controller == c && action != "Create" ? "active" : "";
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -39,13 +42,13 @@
                         @if (isMember)
                         {
                             <li class="nav-item"><a class="nav-link @Active("Pets")" asp-area="" asp-controller="Pets" asp-action="Index">Evcil Hayvanlarım</a></li>
-                            <li class="nav-item"><a class="nav-link @Active("Appointments")" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularım</a></li>
+                            <li class="nav-item"><a class="nav-link @ActiveList("Appointments")" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularım</a></li>
                             <li class="nav-item"><a class="nav-link @Active("Vaccinations")" asp-area="" asp-controller="Vaccinations" asp-action="Index">Aşı Takvimim</a></li>
                         }
                         @if (isVet)
                         {
                             <li class="nav-item"><a class="nav-link @Active("VetPanel")" asp-area="" asp-controller="VetPanel" asp-action="Index">Hekim Paneli</a></li>
-                            <li class="nav-item"><a class="nav-link @Active("Appointments")" asp-area="" asp-controller="Appointments" asp-action="Index">Randevular</a></li>
+                            <li class="nav-item"><a class="nav-link @ActiveList("Appointments")" asp-area="" asp-controller="Appointments" asp-action="Index">Randevular</a></li>
                             <li class="nav-item"><a class="nav-link @Active("Pets")" asp-area="" asp-controller="Pets" asp-action="Index">Hastalarım</a></li>
                         }
                         @if (isAdmin)
@@ -63,8 +66,9 @@
                         @if (currentUser != null)
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    @currentUser.FirstName @currentUser.LastName
+                                <a class="nav-link dropdown-toggle vt-user-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"
+                                   title="@currentUser.FirstName @currentUser.LastName">
+                                    <span class="vt-user-name">@currentUser.FirstName @currentUser.LastName</span>
                                     <span class="badge vt-role-badge ms-1">@Roles.DisplayName(isAdmin ? Roles.Admin : isVet ? Roles.Veteriner : Roles.Uye)</span>
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end">

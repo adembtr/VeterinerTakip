@@ -26,6 +26,52 @@ body {
   background: linear-gradient(90deg, var(--vt-primary-dark), var(--vt-primary));
 }
 
+/* Menü tek satırda kalır: bağlantılar bölünmez, dar masaüstü genişliklerinde (lg-xl) boşluklar azalır,
+   çok uzun kullanıcı adı "…" ile kısaltılır (tam ad üzerine gelince görünür) */
+.vt-navbar .nav-link,
+.vt-navbar .btn {
+  white-space: nowrap;
+}
+
+@media (min-width: 992px) and (max-width: 1399.98px) {
+  .vt-navbar .navbar-nav {
+    --bs-nav-link-padding-x: 0.5rem;
+  }
+  .vt-navbar .navbar-brand {
+    margin-right: 0.5rem;
+  }
+}
+
+.vt-navbar .vt-user-link {
+  color: var(--bs-navbar-color);
+}
+
+.vt-navbar .vt-user-link:hover,
+.vt-navbar .vt-user-link:focus,
+.vt-navbar .vt-user-link.show {
+  color: var(--bs-navbar-hover-color);
+}
+
+.vt-user-link {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.vt-user-name {
+  display: inline-block;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 991.98px) {
+  .vt-user-name {
+    max-width: none;
+  }
+}
+
 .vt-logo {
   font-size: 1.3rem;
 }
