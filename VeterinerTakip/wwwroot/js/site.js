@@ -1,4 +1,7 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
-
-// Write your JavaScript code.
+// Silme gibi geri alınamayan işlemler için onay penceresi.
+// Kullanım: <form method="post" data-confirm="Silmek istediğinize emin misiniz?"> ... </form>
+$(document).on('submit', 'form[data-confirm]', function (e) {
+    if (!window.confirm($(this).data('confirm'))) {
+        e.preventDefault();
+    }
+});

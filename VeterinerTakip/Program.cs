@@ -1,7 +1,12 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VeterinerTakip.Data;
+using VeterinerTakip.Helpers;
 using VeterinerTakip.Models;
+using VeterinerTakip.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,17 +30,59 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         options.SignIn.RequireConfirmedAccount = false;
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    .AddErrorDescriber<TurkishIdentityErrorDescriber>();
 
-builder.Services.AddControllersWithViews();
+// Giriş çerezi: kendi hesap sayfalarımızın adresleri
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.Cookie.Name = "VeterinerTakip.Auth";
+    options.Cookie.HttpOnly = true;
+    options.ExpireTimeSpan = TimeSpan.FromDays(14);
+    options.SlidingExpiration = true;
+});
+
+// Rol değişikliği / hesap silme açık oturumlara en geç 1 dakikada yansısın (varsayılan 30 dk)
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
+
+// Servis katmanı: tüm iş kuralları burada; MVC, REST API ve MCP aynı servisleri kullanır
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IClinicService, ClinicService>();
+builder.Services.AddScoped<IServiceCatalogService, ServiceCatalogService>();
+builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
+builder.Services.AddScoped<IVeterinarianService, VeterinarianService>();
+builder.Services.AddScoped<IUserAdminService, UserAdminService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+
+builder.Services.AddControllersWithViews(options =>
+{
+    // Tüm POST/PUT/DELETE isteklerinde antiforgery (CSRF) token'ı zorunlu
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+
+    // Model bağlama (sayı/tarih dönüştürme) hata mesajları Türkçe; "sayı olmalı" mesajı istemci tarafında da kullanılır
+    var messages = options.ModelBindingMessageProvider;
+    messages.SetValueMustBeANumberAccessor(field => $"{field} alanı sayı olmalıdır.");
+    messages.SetAttemptedValueIsInvalidAccessor((value, field) => $"'{value}' değeri {field} alanı için geçersiz.");
+    messages.SetValueIsInvalidAccessor(value => $"'{value}' değeri geçersiz.");
+    messages.SetValueMustNotBeNullAccessor(field => $"{field} alanı zorunludur.");
+    messages.SetMissingBindRequiredValueAccessor(field => $"{field} alanı zorunludur.");
+    messages.SetMissingKeyOrValueAccessor(() => "Değer zorunludur.");
+    messages.SetNonPropertyAttemptedValueIsInvalidAccessor(value => $"'{value}' değeri geçersiz.");
+    messages.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan sayı olmalıdır.");
+    messages.SetUnknownValueIsInvalidAccessor(field => $"{field} alanı için girilen değer geçersiz.");
+});
 
 var app = builder.Build();
 
-// Uygulama açılırken bekleyen migration'ları uygula (veritabanı yoksa oluşturur)
+// Uygulama açılırken bekleyen migration'ları uygula, sonra roller / admin / örnek verileri ekle
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     db.Database.Migrate();
+    await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
 
 // Configure the HTTP request pipeline.
@@ -46,6 +93,21 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Türkçe kültür (tarih, gün ve para birimi gösterimi). Ondalık ayırıcı "." yapıldı:
+// tarayıcıdaki jQuery doğrulaması ve sunucudaki model bağlama aynı biçimi (ör. 4.25) kabul etsin diye.
+// Binlik ayırıcı boşluk: "1,5" yazılırsa sessizce 15 olarak okunmasın, hata versin.
+var turkish = (CultureInfo)CultureInfo.GetCultureInfo("tr-TR").Clone();
+turkish.NumberFormat.NumberDecimalSeparator = ".";
+turkish.NumberFormat.NumberGroupSeparator = " ";
+turkish.NumberFormat.CurrencyDecimalSeparator = ".";
+turkish.NumberFormat.CurrencyGroupSeparator = " ";
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(turkish),
+    SupportedCultures = new[] { turkish },
+    SupportedUICultures = new[] { turkish }
+});
+
 app.UseHttpsRedirection();
 app.UseRouting();
 
@@ -53,6 +115,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Yönetim paneli (Areas/Admin): /Admin/{controller}/{action}/{id?}
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
+    .WithStaticAssets();
 
 app.MapControllerRoute(
     name: "default",

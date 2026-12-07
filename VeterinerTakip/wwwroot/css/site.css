@@ -1,5 +1,14 @@
+:root {
+  --vt-primary: #1f7a6d;
+  --vt-primary-dark: #155e54;
+  --vt-accent: #f4a259;
+  --vt-bg: #f6f8f7;
+}
+
 html {
   font-size: 14px;
+  position: relative;
+  min-height: 100%;
 }
 
 @media (min-width: 768px) {
@@ -8,24 +17,85 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
-}
-
 body {
-  margin-bottom: 60px;
+  margin-bottom: 70px;
+  background-color: var(--vt-bg);
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.vt-navbar {
+  background: linear-gradient(90deg, var(--vt-primary-dark), var(--vt-primary));
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.vt-logo {
+  font-size: 1.3rem;
+}
+
+.vt-role-badge {
+  background-color: var(--vt-accent);
+  color: #222;
+  font-weight: 500;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--vt-primary);
+  --bs-btn-border-color: var(--vt-primary);
+  --bs-btn-hover-bg: var(--vt-primary-dark);
+  --bs-btn-hover-border-color: var(--vt-primary-dark);
+  --bs-btn-active-bg: var(--vt-primary-dark);
+  --bs-btn-active-border-color: var(--vt-primary-dark);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--vt-primary);
+  --bs-btn-border-color: var(--vt-primary);
+  --bs-btn-hover-bg: var(--vt-primary);
+  --bs-btn-hover-border-color: var(--vt-primary);
+  --bs-btn-active-bg: var(--vt-primary-dark);
+}
+
+a {
+  color: var(--vt-primary);
+}
+
+.text-vt {
+  color: var(--vt-primary);
+}
+
+.card {
+  border: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.vt-hero {
+  background: linear-gradient(135deg, var(--vt-primary), #2a9d8f);
+  color: #fff;
+  border-radius: 1rem;
+}
+
+.vt-stat {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--vt-primary);
+}
+
+.vt-auth-card {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.table thead th {
+  background-color: #e8f1ef;
+  font-weight: 600;
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(31, 122, 109, 0.5);
+}
+
+.footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  line-height: 60px;
+  background-color: #fff;
 }
