@@ -1,0 +1,59 @@
+@model VetPanelViewModel
+@{
+    ViewData["Title"] = "Hekim Paneli";
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-0">Hekim Paneli</h1>
+        <div class="text-muted">@Model.Veterinarian.FullName · @Model.Veterinarian.Clinic.Name</div>
+    </div>
+    <div>
+        <a class="btn btn-outline-primary btn-sm" asp-action="Availability">Müsaitliğim</a>
+        <a class="btn btn-outline-primary btn-sm" asp-controller="Appointments" asp-action="Index">Tüm Randevularım</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-4"><div class="card"><div class="card-body"><div class="vt-stat">@Model.Today.Count</div><div class="text-muted small">Bugünkü randevu</div></div></div></div>
+    <div class="col-4"><div class="card"><div class="card-body"><div class="vt-stat text-warning">@Model.Pending.Count</div><div class="text-muted small">Onay bekleyen</div></div></div></div>
+    <div class="col-4"><div class="card"><div class="card-body"><div class="vt-stat">@Model.AwaitingNote.Count</div><div class="text-muted small">Muayene notu bekleyen</div></div></div></div>
+</div>
+
+<div class="card mb-4 border-start border-4 border-warning">
+    <div class="card-body">
+        <h2 class="h5">Onay Bekleyen Randevular</h2>
+        <partial name="_AppointmentRows" model="Model.Pending" view-data='new ViewDataDictionary(ViewData) { ["ShowActions"] = true, ["Empty"] = "Onay bekleyen randevu yok." }' />
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Bugün (@DateTime.Today.ToString("dd.MM.yyyy dddd"))</h2>
+                <partial name="_AppointmentRows" model="Model.Today" view-data='new ViewDataDictionary(ViewData) { ["Empty"] = "Bugün randevu yok." }' />
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Muayene Notu Bekleyenler</h2>
+                <partial name="_AppointmentRows" model="Model.AwaitingNote" view-data='new ViewDataDictionary(ViewData) { ["Empty"] = "Notu girilmemiş randevu yok." }' />
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-body">
+        <h2 class="h5">Yaklaşan Onaylı Randevular</h2>
+        <partial name="_AppointmentRows" model="Model.UpcomingApproved" view-data='new ViewDataDictionary(ViewData) { ["Empty"] = "Yaklaşan onaylı randevu yok." }' />
+    </div>
+</div>
+
+<partial name="_RejectModal" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

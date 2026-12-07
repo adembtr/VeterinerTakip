@@ -1,0 +1,94 @@
+@model AdminAppointmentListViewModel
+@{
+    ViewData["Title"] = "Randevular";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<partial name="_AdminNav" />
+<h1 class="h3 mb-3">Randevular</h1>
+
+<form method="get" asp-action="Index" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small" for="status">Durum</label>
+            <select id="status" name="status" class="form-select form-select-sm">
+                <option value="">Tümü</option>
+                @foreach (var s in Enum.GetValues<AppointmentStatus>())
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@DisplayHelpers.StatusText(s)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="clinicId">Klinik</label>
+            <select id="clinicId" name="clinicId" class="form-select form-select-sm" asp-items="Model.Clinics">
+                <option value="">Tümü</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="vetId">Hekim</label>
+            <select id="vetId" name="vetId" class="form-select form-select-sm" asp-items="Model.Vets">
+                <option value="">Tümü</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="from">Başlangıç</label>
+            <input type="date" id="from" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="to">Bitiş</label>
+            <input type="date" id="to" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small" for="q">Hayvan / sahip</label>
+            <input type="search" id="q" name="q" value="@Model.Query" class="form-control form-control-sm" />
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-sm btn-primary">Filtrele</button>
+            <a class="btn btn-sm btn-link" asp-action="Index">Temizle</a>
+            <span class="small text-muted ms-2">@Model.Appointments.Count kayıt · toplam @Model.Appointments.Sum(a => a.Price).ToString("N2") ₺</span>
+        </div>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Tarih / Saat</th>
+                <th>Evcil Hayvan / Sahip</th>
+                <th>Hizmet</th>
+                <th>Hekim / Klinik</th>
+                <th class="text-end">Ücret</th>
+                <th>Durum</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Appointments.Any())
+            {
+                <tr><td colspan="8" class="text-center text-muted">Randevu bulunamadı.</td></tr>
+            }
+            @foreach (var a in Model.Appointments)
+            {
+                <tr>
+                    <td>@a.Id</td>
+                    <td class="text-nowrap">@a.StartTime.ToString("dd.MM.yyyy")<br /><small>@a.StartTime.ToString("HH:mm")-@a.EndTime.ToString("HH:mm")</small></td>
+                    <td>@a.Pet.Name<br /><small class="text-muted">@a.Pet.Owner.FirstName @a.Pet.Owner.LastName</small></td>
+                    <td>@a.Service.Name</td>
+                    <td>@a.Veterinarian.FullName<br /><small class="text-muted">@a.Clinic.Name</small></td>
+                    <td class="text-end text-nowrap">@a.Price.ToString("N2") ₺</td>
+                    <td><span class="badge @DisplayHelpers.StatusCss(a.Status)">@DisplayHelpers.StatusText(a.Status)</span></td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" asp-area="" asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">Detay</a>
+                        <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline"
+                              data-confirm="#@a.Id numaralı randevu kalıcı olarak silinecek. Emin misiniz?">
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
