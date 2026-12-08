@@ -1,81 +1,83 @@
 @model MyAvailabilityViewModel
 @{
     ViewData["Title"] = "Müsaitliğim";
+    ViewData["Subtitle"] = $"{Model.Veterinarian.Clinic.Name} · Hayvan sahipleri yalnızca bu aralıklarda size randevu alabilir.";
+    ViewData["Crumbs"] = new[] { new Crumb("Hekim Paneli", Url.Action("Index")) };
     var vet = Model.Veterinarian;
     var hours = vet.Clinic.WorkingHours.ToDictionary(h => h.DayOfWeek);
 }
-<h1 class="h3 mb-1">Müsaitliğim</h1>
-<p class="text-muted">@vet.Clinic.Name. Hayvan sahipleri yalnızca bu aralıklarda size randevu alabilir.</p>
-
 <div class="row g-4">
     <div class="col-lg-7">
-        <div class="card">
-            <div class="card-body">
-                <table class="table align-middle mb-0">
-                    <thead>
-                        <tr><th>Gün</th><th>Klinik Saatleri</th><th>Müsait Olduğum Aralıklar</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var day in DayNames.WeekOrder)
-                        {
-                            var h = hours.GetValueOrDefault(day);
-                            var slots = vet.Availabilities.Where(a => a.DayOfWeek == day).OrderBy(a => a.StartTime).ToList();
-                            <tr>
-                                <td><strong>@DayNames.Turkish(day)</strong></td>
-                                <td class="small text-muted text-nowrap">@(h != null && h.IsOpen ? $"{h.OpenTime:HH:mm}-{h.CloseTime:HH:mm}" : "Kapalı")</td>
-                                <td>
-                                    @if (!slots.Any()) { <span class="text-muted small">—</span> }
+        <div class="vt-table-wrap">
+            <table class="table vt-table">
+                <thead>
+                    <tr><th>Gün</th><th>Klinik Saatleri</th><th>Müsait Olduğum Aralıklar</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var day in DayNames.WeekOrder)
+                    {
+                        var h = hours.GetValueOrDefault(day);
+                        var slots = vet.Availabilities.Where(a => a.DayOfWeek == day).OrderBy(a => a.StartTime).ToList();
+                        <tr>
+                            <td class="vt-td-main"><strong>@DayNames.Turkish(day)</strong></td>
+                            <td data-label="Klinik" class="small text-body-secondary text-nowrap">@(h != null && h.IsOpen ? $"{h.OpenTime:HH:mm}-{h.CloseTime:HH:mm}" : "Kapalı")</td>
+                            <td data-label="Aralıklar">
+                                <div class="d-flex flex-wrap gap-1 justify-content-end justify-content-md-start">
+                                    @if (!slots.Any()) { <span class="text-body-secondary small">—</span> }
                                     @foreach (var slot in slots)
                                     {
-                                        <form asp-action="RemoveAvailability" asp-route-availabilityId="@slot.Id" method="post"
-                                              class="d-inline-block me-1 mb-1"
+                                        <form asp-action="RemoveAvailability" asp-route-availabilityId="@slot.Id" method="post" class="d-inline-flex"
                                               data-confirm="@DayNames.Turkish(day) @slot.StartTime.ToString("HH:mm")-@slot.EndTime.ToString("HH:mm") aralığı silinsin mi?">
-                                            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle p-2">
+                                            <span class="vt-slot-chip">
                                                 @slot.StartTime.ToString("HH:mm")-@slot.EndTime.ToString("HH:mm")
-                                                <button type="submit" class="btn-close ms-1" style="font-size:.6rem" aria-label="Sil"></button>
+                                                <button type="submit" class="btn-close" aria-label="Aralığı sil"></button>
                                             </span>
                                         </form>
                                     }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
     </div>
     <div class="col-lg-5">
-        <div class="card">
-            <div class="card-body">
-                <h2 class="h5">Aralık Ekle</h2>
-                <form asp-action="AddAvailability" method="post" novalidate>
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-                    <div class="mb-3">
-                        <label asp-for="NewSlot.DayOfWeek" class="form-label"></label>
-                        <select asp-for="NewSlot.DayOfWeek" asp-items="Model.Days" class="form-select"></select>
-                        <span asp-validation-for="NewSlot.DayOfWeek" class="text-danger small"></span>
-                    </div>
-                    <div class="row">
-                        <div class="col-6 mb-3">
-                            <label asp-for="NewSlot.StartTime" class="form-label"></label>
-                            <input asp-for="NewSlot.StartTime" type="time" class="form-control" />
-                            <span asp-validation-for="NewSlot.StartTime" class="text-danger small"></span>
+        <form asp-action="AddAvailability" method="post" novalidate class="vt-form">
+            <div class="vt-form-section">
+                <div class="vt-form-section-head mb-3">
+                    <span class="vt-form-section-icon"><vt-icon name="calendar-plus" /></span>
+                    <div><h2>Aralık ekle</h2><p>Kliniğin o günkü saatleri içinde, diğer aralıklarınızla çakışmayan bir aralık seçin.</p></div>
+                </div>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <div class="form-floating">
+                    <select asp-for="NewSlot.DayOfWeek" asp-items="Model.Days" class="form-select"></select>
+                    <label asp-for="NewSlot.DayOfWeek"></label>
+                </div>
+                <span asp-validation-for="NewSlot.DayOfWeek" class="text-danger small"></span>
+                <div class="row g-3 mt-0">
+                    <div class="col-6">
+                        <div class="form-floating">
+                            <input asp-for="NewSlot.StartTime" type="time" class="form-control" placeholder="09:00" />
+                            <label asp-for="NewSlot.StartTime"></label>
                         </div>
-                        <div class="col-6 mb-3">
-                            <label asp-for="NewSlot.EndTime" class="form-label"></label>
-                            <input asp-for="NewSlot.EndTime" type="time" class="form-control" />
-                            <span asp-validation-for="NewSlot.EndTime" class="text-danger small"></span>
-                        </div>
+                        <span asp-validation-for="NewSlot.StartTime" class="text-danger small"></span>
                     </div>
-                    <button type="submit" class="btn btn-primary">Ekle</button>
-                    <a class="btn btn-link" asp-action="Index">Panele dön</a>
-                </form>
-                <p class="small text-muted mt-3 mb-0">
-                    Aralık kliniğin o günkü saatleri içinde olmalı ve diğer aralıklarınızla çakışmamalı.
-                    Mevcut randevularınız bu değişiklikten etkilenmez.
-                </p>
+                    <div class="col-6">
+                        <div class="form-floating">
+                            <input asp-for="NewSlot.EndTime" type="time" class="form-control" placeholder="12:00" />
+                            <label asp-for="NewSlot.EndTime"></label>
+                        </div>
+                        <span asp-validation-for="NewSlot.EndTime" class="text-danger small"></span>
+                    </div>
+                </div>
+                <p class="small text-body-secondary mt-3 mb-0">Mevcut randevularınız bu değişiklikten etkilenmez.</p>
             </div>
-        </div>
+            <div class="vt-form-actions">
+                <button type="submit" class="btn btn-primary"><vt-icon name="plus" /> Ekle</button>
+                <a class="btn btn-link" asp-action="Index">Panele dön</a>
+            </div>
+        </form>
     </div>
 </div>
 

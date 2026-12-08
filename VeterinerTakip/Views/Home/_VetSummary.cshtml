@@ -1,47 +1,38 @@
 @model HomeViewModel
+@* Hekim ana sayfası: bugünün gündemi (zaman çizelgesi) ve onay bekleyenler *@
 <div class="row g-4 mb-4">
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h2 class="h5">Bugünkü Randevularım</h2>
-                @if (!Model.VetToday.Any())
-                {
-                    <p class="text-muted mb-0">Bugün randevunuz yok.</p>
-                }
-                <table class="table table-sm align-middle mb-0">
-                    @foreach (var a in Model.VetToday)
-                    {
-                        <tr>
-                            <td class="text-nowrap"><strong>@a.StartTime.ToString("HH:mm")</strong></td>
-                            <td>@a.Pet.Name · @a.Service.Name</td>
-                            <td><span class="badge @DisplayHelpers.StatusCss(a.Status)">@DisplayHelpers.StatusText(a.Status)</span></td>
-                            <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">Detay</a></td>
-                        </tr>
-                    }
-                </table>
-            </div>
-        </div>
+    <div class="col-xl-7">
+        <section class="vt-panel h-100">
+            <h2 class="vt-panel-title"><vt-icon name="calendar-clock" /> Bugünün gündemi <span class="vt-count">@Model.VetToday.Count</span></h2>
+            <partial name="~/Views/VetPanel/_AppointmentRows.cshtml" model="Model.VetToday"
+                     view-data='new ViewDataDictionary(ViewData) { ["HideDate"] = true, ["Empty"] = "Bugün randevunuz yok.", ["EmptyIcon"] = "calendar-days" }' />
+        </section>
     </div>
-    <div class="col-lg-6">
-        <div class="card h-100 border-start border-4 border-warning">
-            <div class="card-body">
-                <h2 class="h5">Onay Bekleyenler <span class="badge bg-warning text-dark">@Model.VetPending.Count</span></h2>
-                @if (!Model.VetPending.Any())
-                {
-                    <p class="text-muted mb-0">Onay bekleyen randevu yok.</p>
-                }
-                <table class="table table-sm align-middle mb-2">
+    <div class="col-xl-5">
+        <section class="vt-panel h-100">
+            <h2 class="vt-panel-title"><vt-icon name="clock" /> Onay bekleyenler <span class="vt-count">@Model.VetPending.Count</span></h2>
+            @if (!Model.VetPending.Any())
+            {
+                <partial name="_EmptyState" model='new EmptyState("circle-check", "Onay bekleyen randevu yok.")'
+                         view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
+            }
+            else
+            {
+                <ul class="list-unstyled d-grid gap-2 mb-3">
                     @foreach (var a in Model.VetPending.Take(5))
                     {
-                        <tr>
-                            <td class="text-nowrap">@a.StartTime.ToString("dd.MM HH:mm")</td>
-                            <td>@a.Pet.Name · @a.Service.Name</td>
-                            <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">İncele</a></td>
-                        </tr>
+                        <li class="d-flex align-items-center gap-3">
+                            <partial name="_PetAvatar" model="a.Pet" view-data='new ViewDataDictionary(ViewData) { ["Size"] = "vt-avatar-sm" }' />
+                            <div class="flex-grow-1 min-w-0">
+                                <span class="vt-cell-title">@a.Pet.Name · @a.Service.Name</span>
+                                <span class="vt-cell-sub">@a.StartTime.ToString("dd.MM.yyyy ddd HH:mm")</span>
+                            </div>
+                            <a class="btn btn-sm btn-soft" asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">İncele</a>
+                        </li>
                     }
-                </table>
-                <a class="small" asp-controller="VetPanel" asp-action="Index">Hekim paneline git →</a>
-            </div>
-        </div>
+                </ul>
+            }
+            <a class="vt-link-arrow small" asp-controller="VetPanel" asp-action="Index">Hekim paneline git <vt-icon name="arrow-right" /></a>
+        </section>
     </div>
 </div>

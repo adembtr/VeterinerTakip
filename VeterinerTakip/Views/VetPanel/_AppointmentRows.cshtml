@@ -1,56 +1,66 @@
 @model List<Appointment>
-@* Veteriner panelindeki randevu tabloları için ortak satırlar *@
+@* Hekim gündemi: saat sütunu + zaman çizgisi + randevu kartı (hekim paneli ve hekim ana sayfası).
+   view-data: ["ShowActions"] onay/red düğmeleri, ["HideDate"] sadece saat, ["Empty"] boş liste metni, ["EmptyIcon"] *@
 @{
     var showActions = ViewData["ShowActions"] as bool? ?? false;
+    var hideDate = ViewData["HideDate"] as bool? ?? false;
     var returnUrl = Url.Action("Index", "VetPanel");
 }
 @if (!Model.Any())
 {
-    <p class="text-muted small mb-0">@(ViewData["Empty"] ?? "Randevu yok.")</p>
+    <partial name="_EmptyState" model='new EmptyState(ViewData["EmptyIcon"] as string ?? "calendar-check", ViewData["Empty"] as string ?? "Randevu yok.")'
+             view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-            @foreach (var a in Model)
-            {
-                <tr>
-                    <td class="text-nowrap">
-                        @a.StartTime.ToString("dd.MM ddd")<br /><strong>@a.StartTime.ToString("HH:mm")</strong>-@a.EndTime.ToString("HH:mm")
-                    </td>
-                    <td>
-                        @if (PetService.VetCareStatuses.Contains(a.Status))
-                        {
-                            <a asp-controller="Pets" asp-action="Details" asp-route-id="@a.PetId">@a.Pet.Name</a>
-                        }
-                        else
-                        {
-                            @a.Pet.Name @* iptal / red: hekim bu randevu üzerinden hayvan sayfasına erişemez *@
-                        }
-                        <small class="text-muted">(@a.Pet.Species)</small><br />
-                        <small class="text-muted">@a.Pet.Owner.FirstName @a.Pet.Owner.LastName</small>
-                    </td>
-                    <td>@a.Service.Name<br /><small class="text-muted">@a.DurationMinutes dk</small></td>
-                    <td><span class="badge @DisplayHelpers.StatusCss(a.Status)">@DisplayHelpers.StatusText(a.Status)</span></td>
-                    <td class="text-end text-nowrap">
-                        @if (showActions && a.Status == AppointmentStatus.Bekliyor)
-                        {
-                            <form asp-controller="Appointments" asp-action="Approve" asp-route-id="@a.Id" method="post" class="d-inline">
-                                <input type="hidden" name="returnUrl" value="@returnUrl" />
-                                <button type="submit" class="btn btn-sm btn-success">Onayla</button>
-                            </form>
-                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModal"
-                                    data-reject-url="@Url.Action("Reject", "Appointments", new { id = a.Id })"
-                                    data-reject-title="@a.Pet.Name · @a.StartTime.ToString("dd.MM.yyyy HH:mm") · @a.Service.Name">Reddet</button>
-                        }
-                        @if (a.Status == AppointmentStatus.Onaylandi && a.StartTime <= DateTime.Now)
-                        {
-                            <a class="btn btn-sm btn-primary" asp-controller="Appointments" asp-action="ExamNote" asp-route-id="@a.Id">Muayene Notu</a>
-                        }
-                        <a class="btn btn-sm btn-link" asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">Detay</a>
-                    </td>
-                </tr>
-            }
-        </table>
-    </div>
+    <ol class="vt-agenda">
+        @foreach (var a in Model)
+        {
+            <li class="vt-agenda-item vt-status--@DisplayHelpers.StatusKey(a.Status)">
+                <div class="vt-agenda-time">
+                    <strong>@a.StartTime.ToString("HH:mm")</strong>
+                    <small>@a.EndTime.ToString("HH:mm")</small>
+                    @if (!hideDate)
+                    {
+                        <small class="d-block mt-1">@a.StartTime.ToString("dd.MM ddd")</small>
+                    }
+                </div>
+                <div class="vt-agenda-body">
+                    <div class="vt-agenda-card">
+                        <partial name="_PetAvatar" model="a.Pet" view-data='new ViewDataDictionary(ViewData) { ["Size"] = "vt-avatar-sm" }' />
+                        <div class="min-w-0">
+                            @if (PetService.VetCareStatuses.Contains(a.Status))
+                            {
+                                <a class="vt-cell-title" asp-controller="Pets" asp-action="Details" asp-route-id="@a.PetId">@a.Pet.Name</a>
+                            }
+                            else
+                            {
+                                <span class="vt-cell-title">@a.Pet.Name</span> @* iptal / red: hekim bu randevu üzerinden hayvan sayfasına erişemez *@
+                            }
+                            <small class="text-body-secondary">(@a.Pet.Species)</small>
+                            <span class="vt-cell-sub">@a.Service.Name · @a.DurationMinutes dk · @a.Pet.Owner.FirstName @a.Pet.Owner.LastName</span>
+                        </div>
+                        <partial name="_StatusBadge" model="a.Status" />
+                        <div class="vt-actions">
+                            @if (showActions && a.Status == AppointmentStatus.Bekliyor)
+                            {
+                                <form asp-controller="Appointments" asp-action="Approve" asp-route-id="@a.Id" method="post">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="btn btn-sm btn-success"><vt-icon name="check" /> Onayla</button>
+                                </form>
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                        data-reject-url="@Url.Action("Reject", "Appointments", new { id = a.Id })"
+                                        data-reject-title="@a.Pet.Name · @a.StartTime.ToString("dd.MM.yyyy HH:mm") · @a.Service.Name"><vt-icon name="x" /> Reddet</button>
+                            }
+                            @if (a.Status == AppointmentStatus.Onaylandi && a.StartTime <= DateTime.Now)
+                            {
+                                <a class="btn btn-sm btn-primary" asp-controller="Appointments" asp-action="ExamNote" asp-route-id="@a.Id"><vt-icon name="notebook-pen" /> Muayene Notu</a>
+                            }
+                            <a class="btn btn-sm btn-soft" asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">Detay</a>
+                        </div>
+                    </div>
+                </div>
+            </li>
+        }
+    </ol>
 }
