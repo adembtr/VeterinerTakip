@@ -1,0 +1,19 @@
+@* Tüm düzenlerde ortak <head> içeriği. Tema betiği CSS'ten önce çalışır; sayfa yanlış temayla yanıp sönmez. *@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light dark" />
+<title>@ViewData["Title"] - VetTakip</title>
+<script>
+    (function () {
+        var theme = null;
+        try { theme = localStorage.getItem('vt-theme'); } catch (e) { }
+        if (theme !== 'light' && theme !== 'dark') {
+            theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-bs-theme', theme);
+    })();
+</script>
+<link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/VeterinerTakip.styles.css" asp-append-version="true" />

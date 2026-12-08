@@ -1,0 +1,17 @@
+@model EmptyState
+@* Boş liste: ikon + başlık + açıklama + isteğe bağlı eylem. Küçük boy: view-data ["Small"] = true *@
+@{
+    var small = ViewData["Small"] as bool? ?? false;
+}
+<div class="vt-empty@(small ? " vt-empty-sm" : "")">
+    <span class="vt-empty-icon"><vt-icon name="@Model.Icon" /></span>
+    <h3>@Model.Title</h3>
+    @if (!string.IsNullOrEmpty(Model.Text))
+    {
+        <p>@Model.Text</p>
+    }
+    @if (!string.IsNullOrEmpty(Model.ActionText) && !string.IsNullOrEmpty(Model.ActionUrl))
+    {
+        <a class="btn btn-primary btn-sm" href="@Model.ActionUrl"><vt-icon name="plus" /> @Model.ActionText</a>
+    }
+</div>

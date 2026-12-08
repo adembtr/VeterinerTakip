@@ -1,119 +1,147 @@
 @using Microsoft.AspNetCore.Identity
 @inject UserManager<ApplicationUser> UserManager
+@* Giriş yapmış kullanıcılar için uygulama düzeni: solda rol bazlı kenar çubuğu (mobilde açılır menü),
+   sağda üst çubuk (_PageHeader + Randevu Al + tema düğmesi) ve sayfa içeriği. *@
 @{
     var isAdmin = User.IsInRole(Roles.Admin);
     var isVet = User.IsInRole(Roles.Veteriner);
     var isMember = User.IsInRole(Roles.Uye);
     var currentUser = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
+    var fullName = currentUser == null ? "" : $"{currentUser.FirstName} {currentUser.LastName}";
+    var roleName = Roles.DisplayName(isAdmin ? Roles.Admin : isVet ? Roles.Veteriner : Roles.Uye);
     var area = ViewContext.RouteData.Values["area"]?.ToString();
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
-    string Active(string c) => area == null && controller == c ? "active" : "";
+    bool Is(string c) => area == null && controller == c;
+    bool IsAdmin(string c) => area == "Admin" && controller == c;
     // "Randevu Al" sayfası kendi düğmesiyle açıldığı için "Randevularım" bağlantısı onda vurgulanmaz
-    string ActiveList(string c) => area == null && controller == c && action != "Create" ? "active" : "";
+    bool IsList(string c) => Is(c) && action != "Create";
+    // Randevu sayfası veya kendi "Randevu Al" eylemi olan sayfa (ör. hayvan detayı) genel düğmeyi göstermez
+    var onBookingPage = (Is("Appointments") && action == "Create") || (ViewData["HideBookButton"] as bool? ?? false);
+
+    if (IsSectionDefined("PageActions"))
+    {
+        // Bölüm çıktısı doğrudan yazılır; _PageHeader'a aktarmak için geçici bir yazıcıya alınır
+        var actionsWriter = new System.IO.StringWriter();
+        PushWriter(actionsWriter);
+        await RenderSectionAsync("PageActions");
+        PopWriter();
+        var actionsHtml = actionsWriter.ToString();
+        if (!string.IsNullOrWhiteSpace(actionsHtml))
+        {
+            ViewData["PageActions"] = new Microsoft.AspNetCore.Html.HtmlString(actionsHtml);
+        }
+    }
+
+    async Task SideLink(string text, string icon, string? href, bool on)
+    {
+        <a class="vt-side-link @(on ? "active" : "")" href="@href" aria-current="@(on ? "page" : null)">
+            <vt-icon name="@icon" />
+            <span>@text</span>
+        </a>
+    }
 }
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - VetTakip</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/VeterinerTakip.styles.css" asp-append-version="true" />
+    <partial name="_HeadAssets" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-dark vt-navbar mb-4">
-            <div class="container">
-                <a class="navbar-brand fw-semibold" asp-area="" asp-controller="Home" asp-action="Index">
-                    <span class="vt-logo">🐾</span> VetTakip
+    <div class="vt-shell">
+        <aside class="vt-sidebar offcanvas-lg offcanvas-start" id="vtSidebar" tabindex="-1" aria-label="Ana menü">
+            <div class="vt-side-brand">
+                <a class="vt-brand-link" href="~/">
+                    <partial name="_BrandMark" />
+                    <span>VetTakip<span class="vt-brand-sub">Klinik randevu</span></span>
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                        aria-controls="mainNav" aria-expanded="false" aria-label="Menüyü aç/kapat">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="mainNav">
-                    <ul class="navbar-nav me-auto">
-                        <li class="nav-item"><a class="nav-link @Active("Home")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
-                        <li class="nav-item"><a class="nav-link @Active("Clinics")" asp-area="" asp-controller="Clinics" asp-action="Index">Klinikler</a></li>
-                        <li class="nav-item"><a class="nav-link @Active("Veterinarians")" asp-area="" asp-controller="Veterinarians" asp-action="Index">Veteriner Hekimler</a></li>
-                        @if (isMember)
-                        {
-                            <li class="nav-item"><a class="nav-link @Active("Pets")" asp-area="" asp-controller="Pets" asp-action="Index">Evcil Hayvanlarım</a></li>
-                            <li class="nav-item"><a class="nav-link @ActiveList("Appointments")" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularım</a></li>
-                            <li class="nav-item"><a class="nav-link @Active("Vaccinations")" asp-area="" asp-controller="Vaccinations" asp-action="Index">Aşı Takvimim</a></li>
-                        }
-                        @if (isVet)
-                        {
-                            <li class="nav-item"><a class="nav-link @Active("VetPanel")" asp-area="" asp-controller="VetPanel" asp-action="Index">Hekim Paneli</a></li>
-                            <li class="nav-item"><a class="nav-link @ActiveList("Appointments")" asp-area="" asp-controller="Appointments" asp-action="Index">Randevular</a></li>
-                            <li class="nav-item"><a class="nav-link @Active("Pets")" asp-area="" asp-controller="Pets" asp-action="Index">Hastalarım</a></li>
-                        }
-                        @if (isAdmin)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link @(area == "Admin" ? "active" : "")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Yönetim Paneli</a>
-                            </li>
-                        }
-                    </ul>
-                    <ul class="navbar-nav">
-                        @if (isMember)
-                        {
-                            <li class="nav-item"><a class="btn btn-warning btn-sm mt-1 me-lg-2" asp-area="" asp-controller="Appointments" asp-action="Create">Randevu Al</a></li>
-                        }
-                        @if (currentUser != null)
-                        {
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle vt-user-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"
-                                   title="@currentUser.FirstName @currentUser.LastName">
-                                    <span class="vt-user-name">@currentUser.FirstName @currentUser.LastName</span>
-                                    <span class="badge vt-role-badge ms-1">@Roles.DisplayName(isAdmin ? Roles.Admin : isVet ? Roles.Veteriner : Roles.Uye)</span>
-                                </a>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">Profilim</a></li>
-                                    @if (isVet)
-                                    {
-                                        <li><a class="dropdown-item" asp-area="" asp-controller="VetPanel" asp-action="Availability">Müsaitliğim</a></li>
-                                    }
-                                    @if (isAdmin)
-                                    {
-                                        <li><a class="dropdown-item" asp-area="" asp-controller="Pets" asp-action="Index">Tüm Evcil Hayvanlar</a></li>
-                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Appointments" asp-action="Index">Tüm Randevular</a></li>
-                                    }
-                                    <li><hr class="dropdown-divider" /></li>
-                                    <li>
-                                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
-                                            <button type="submit" class="dropdown-item">Çıkış Yap</button>
-                                        </form>
-                                    </li>
-                                </ul>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Giriş Yap</a></li>
-                            <li class="nav-item"><a class="btn btn-light btn-sm ms-lg-2 mt-1" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a></li>
-                        }
-                    </ul>
-                </div>
+                <button type="button" class="btn-close btn-close-white d-lg-none vt-side-close" data-bs-dismiss="offcanvas"
+                        data-bs-target="#vtSidebar" aria-label="Menüyü kapat"></button>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-4">
-            <partial name="_StatusMessages" />
-            @RenderBody()
-        </main>
+
+            <nav class="vt-side-nav">
+                <div class="vt-side-group">Genel</div>
+                @{ await SideLink("Ana Sayfa", "house", Url.Action("Index", "Home", new { area = "" }), Is("Home")); }
+                @{ await SideLink("Klinikler", "building-2", Url.Action("Index", "Clinics", new { area = "" }), Is("Clinics")); }
+                @{ await SideLink("Veteriner Hekimler", "stethoscope", Url.Action("Index", "Veterinarians", new { area = "" }), Is("Veterinarians")); }
+
+                @if (isMember)
+                {
+                    <div class="vt-side-group">Dostlarım</div>
+                    await SideLink("Evcil Hayvanlarım", "paw-print", Url.Action("Index", "Pets", new { area = "" }), Is("Pets"));
+                    await SideLink("Randevularım", "calendar-days", Url.Action("Index", "Appointments", new { area = "" }), IsList("Appointments"));
+                    await SideLink("Aşı Takvimim", "syringe", Url.Action("Index", "Vaccinations", new { area = "" }), Is("Vaccinations"));
+                }
+                @if (isVet)
+                {
+                    <div class="vt-side-group">Hekim</div>
+                    await SideLink("Hekim Paneli", "clipboard-list", Url.Action("Index", "VetPanel", new { area = "" }), Is("VetPanel") && action != "Availability");
+                    await SideLink("Randevular", "calendar-days", Url.Action("Index", "Appointments", new { area = "" }), IsList("Appointments"));
+                    await SideLink("Hastalarım", "paw-print", Url.Action("Index", "Pets", new { area = "" }), Is("Pets"));
+                    await SideLink("Müsaitliğim", "calendar-clock", Url.Action("Availability", "VetPanel", new { area = "" }), Is("VetPanel") && action == "Availability");
+                }
+                @if (isAdmin)
+                {
+                    <div class="vt-side-group">Yönetim</div>
+                    await SideLink("Özet", "layout-dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" }), IsAdmin("Dashboard"));
+                    await SideLink("Klinik Yönetimi", "building-2", Url.Action("Index", "Clinics", new { area = "Admin" }), IsAdmin("Clinics"));
+                    await SideLink("Hizmetler", "list-checks", Url.Action("Index", "Services", new { area = "Admin" }), IsAdmin("Services"));
+                    await SideLink("Uzmanlık Alanları", "award", Url.Action("Index", "Specialties", new { area = "Admin" }), IsAdmin("Specialties"));
+                    await SideLink("Hekim Yönetimi", "stethoscope", Url.Action("Index", "Veterinarians", new { area = "Admin" }), IsAdmin("Veterinarians"));
+                    await SideLink("Tüm Randevular", "calendar-days", Url.Action("Index", "Appointments", new { area = "Admin" }), IsAdmin("Appointments") || Is("Appointments"));
+                    await SideLink("Kullanıcılar", "users", Url.Action("Index", "Users", new { area = "Admin" }), IsAdmin("Users"));
+                    await SideLink("Tüm Evcil Hayvanlar", "paw-print", Url.Action("Index", "Pets", new { area = "" }), Is("Pets"));
+                }
+            </nav>
+
+            @if (currentUser != null)
+            {
+                <div class="vt-side-user">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="vt-avatar vt-avatar-sm">@DisplayHelpers.Initials(fullName)</span>
+                        <div class="min-w-0" style="min-width:0">
+                            <div class="vt-side-user-name" title="@fullName">@fullName</div>
+                            <div class="vt-side-user-role">@roleName</div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-outline-light btn-sm flex-fill @(Is("Account") && action == "Profile" ? "active" : "")"
+                           asp-area="" asp-controller="Account" asp-action="Profile"><vt-icon name="user-round" /> Profilim</a>
+                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="flex-fill d-flex">
+                            <button type="submit" class="btn btn-outline-light btn-sm flex-fill"><vt-icon name="log-out" /> Çıkış</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            <div class="vt-side-foot">
+                &copy; 2026 VetTakip · <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+            </div>
+        </aside>
+
+        <div class="vt-main">
+            <header class="vt-topbar">
+                <button type="button" class="btn btn-icon vt-hamburger d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#vtSidebar"
+                        aria-controls="vtSidebar" aria-label="Menüyü aç">
+                    <vt-icon name="menu" />
+                </button>
+                <a class="vt-mini-brand d-lg-none" href="~/"><partial name="_BrandMark" /> VetTakip</a>
+                <partial name="_PageHeader" />
+                <div class="vt-topbar-tools">
+                    @if (isMember && !onBookingPage)
+                    {
+                        <a class="btn btn-primary" asp-area="" asp-controller="Appointments" asp-action="Create" title="Randevu Al" aria-label="Randevu Al">
+                            <vt-icon name="calendar-plus" /><span class="d-none d-sm-inline">Randevu Al</span>
+                        </a>
+                    }
+                    <partial name="_ThemeToggle" />
+                </div>
+            </header>
+            <main role="main" class="vt-content">
+                <partial name="_StatusMessages" />
+                @RenderBody()
+            </main>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container d-flex justify-content-between">
-            <span>&copy; 2026 Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
-            <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
-        </div>
-    </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

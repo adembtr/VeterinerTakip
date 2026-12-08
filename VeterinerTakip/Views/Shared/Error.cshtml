@@ -1,15 +1,16 @@
 @model ErrorViewModel
 @{
     ViewData["Title"] = "Hata";
+    ViewData["HideCrumbs"] = true;
 }
 
-<div class="text-center py-5">
-    <div class="display-4 mb-3">⚠️</div>
-    <h1 class="h3 text-danger">Bir hata oluştu</h1>
-    <p class="text-muted">İsteğiniz işlenirken beklenmeyen bir sorun oluştu. Lütfen biraz sonra tekrar deneyin.</p>
+<div class="vt-empty py-5">
+    <span class="vt-empty-icon"><vt-icon name="triangle-alert" /></span>
+    <h3 class="h4 text-danger">Bir hata oluştu</h3>
+    <p>İsteğiniz işlenirken beklenmeyen bir sorun oluştu. Lütfen biraz sonra tekrar deneyin.</p>
     @if (Model.ShowRequestId)
     {
-        <p class="small text-muted">Hata kodu: <code>@Model.RequestId</code></p>
+        <p class="small">Hata kodu: <code>@Model.RequestId</code></p>
     }
-    <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+    <a class="btn btn-primary" asp-controller="Home" asp-action="Index"><vt-icon name="house" /> Ana sayfaya dön</a>
 </div>

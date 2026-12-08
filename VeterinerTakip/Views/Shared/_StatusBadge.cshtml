@@ -1,0 +1,6 @@
+@model AppointmentStatus
+@* Randevu durumu için tek rozet. Büyük boy: view-data ["Large"] = true *@
+@{
+    var large = ViewData["Large"] as bool? ?? false;
+}
+<span class="vt-status vt-status--@DisplayHelpers.StatusKey(Model)@(large ? " vt-status-lg" : "")" data-status="@Model">@DisplayHelpers.StatusText(Model)</span>

@@ -1,0 +1,53 @@
+@using Microsoft.AspNetCore.Html
+@* Sayfa başlığı: içerik yolu + başlık + (varsa) alt başlık ve sayfa eylemleri.
+   Sayfa şunları verebilir: ViewData["Title"], ["HeaderTitle"], ["Subtitle"], ["Crumbs"] (Crumb dizisi), ["HideCrumbs"].
+   Eylem düğmeleri sayfadaki "PageActions" bölümünden gelir (düzen ViewData["PageActions"] olarak aktarır). *@
+@{
+    var title = ViewData["HeaderTitle"] as string ?? ViewData["Title"] as string ?? "";
+    var subtitle = ViewData["Subtitle"] as string;
+    var crumbs = ViewData["Crumbs"] as IEnumerable<Crumb> ?? Enumerable.Empty<Crumb>();
+    var hideCrumbs = ViewData["HideCrumbs"] as bool? ?? false;
+    var actions = ViewData["PageActions"] as IHtmlContent;
+    var area = ViewContext.RouteData.Values["area"]?.ToString();
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<div class="vt-pagehead">
+    @if (!hideCrumbs)
+    {
+        <nav aria-label="İçerik yolu">
+            <ol class="vt-crumbs">
+                <li><a href="~/">Ana Sayfa</a></li>
+                @if (area == "Admin" && controller != "Dashboard")
+                {
+                    <li><vt-icon name="chevron-right" /></li>
+                    <li><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Yönetim</a></li>
+                }
+                @foreach (var crumb in crumbs)
+                {
+                    <li><vt-icon name="chevron-right" /></li>
+                    <li>
+                        @if (crumb.Url != null)
+                        {
+                            <a href="@crumb.Url">@crumb.Text</a>
+                        }
+                        else
+                        {
+                            <span>@crumb.Text</span>
+                        }
+                    </li>
+                }
+                <li><vt-icon name="chevron-right" /></li>
+                <li><span aria-current="page">@title</span></li>
+            </ol>
+        </nav>
+    }
+    <h1>@title</h1>
+    @if (!string.IsNullOrEmpty(subtitle))
+    {
+        <p class="vt-pagehead-sub">@subtitle</p>
+    }
+</div>
+@if (actions != null)
+{
+    <div class="vt-page-actions">@actions</div>
+}

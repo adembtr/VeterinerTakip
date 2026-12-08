@@ -1,3 +1,5 @@
-﻿@{
-    Layout = "_Layout";
+@{
+    // Giriş yapmış kullanıcı: kenar çubuklu uygulama düzeni; ziyaretçi: herkese açık düzen.
+    // Giriş / kayıt sayfaları kendi bölünmüş ekran düzenlerini (_AuthLayout) seçer.
+    Layout = User.Identity?.IsAuthenticated == true ? "_Layout" : "_PublicLayout";
 }

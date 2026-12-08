@@ -23,6 +23,32 @@ public static class DisplayHelpers
         _ => "bg-secondary"
     };
 
+    // _StatusBadge için durum anahtarı (CSS: vt-status--pending vb.)
+    public static string StatusKey(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Bekliyor => "pending",
+        AppointmentStatus.Onaylandi => "approved",
+        AppointmentStatus.Reddedildi => "rejected",
+        AppointmentStatus.Tamamlandi => "completed",
+        _ => "cancelled"
+    };
+
+    // Avatar için baş harfler: "Kerem Aydoğan" -> "KA"
+    public static string Initials(string? name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => !p.EndsWith('.')) // "Vet. Hek." gibi unvanları atla
+            .ToArray();
+        if (parts.Length == 0) return "?";
+        var first = char.ToUpper(parts[0][0], new System.Globalization.CultureInfo("tr-TR"));
+        if (parts.Length == 1) return first.ToString();
+        var last = char.ToUpper(parts[^1][0], new System.Globalization.CultureInfo("tr-TR"));
+        return $"{first}{last}";
+    }
+
+    // Avatar renk tonu (1-5); aynı isim her zaman aynı tonu alır
+    public static int AvatarTone(string? name) => (name ?? string.Empty).Sum(c => (int)c) % 5 + 1;
+
     public static string GenderText(PetGender gender) => gender switch
     {
         PetGender.Male => "Erkek",

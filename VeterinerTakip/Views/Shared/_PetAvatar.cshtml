@@ -1,0 +1,13 @@
+@model Pet
+@* Evcil hayvan avatarı: fotoğraf varsa fotoğraf, yoksa türüne göre emoji. Boyut sınıfı: view-data ["Size"] (ör. "vt-avatar-lg") *@
+@{
+    var size = ViewData["Size"] as string ?? "";
+}
+@if (!string.IsNullOrEmpty(Model.PhotoPath))
+{
+    <span class="vt-avatar @size"><img src="@Model.PhotoPath" alt="@Model.Name" /></span>
+}
+else
+{
+    <span class="vt-avatar vt-avatar-emoji @size" role="img" aria-label="@Model.Species">@DisplayHelpers.SpeciesIcon(Model.Species)</span>
+}

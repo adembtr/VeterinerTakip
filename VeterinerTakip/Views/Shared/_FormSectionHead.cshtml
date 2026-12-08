@@ -1,0 +1,11 @@
+@model FormSection
+<div class="vt-form-section-head">
+    <span class="vt-form-section-icon"><vt-icon name="@Model.Icon" /></span>
+    <div>
+        <h2>@Model.Title</h2>
+        @if (!string.IsNullOrEmpty(Model.Text))
+        {
+            <p>@Model.Text</p>
+        }
+    </div>
+</div>
