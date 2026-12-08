@@ -14,9 +14,10 @@
 5. [Roller ve Yetkiler](#roller-ve-yetkiler)
 6. [İş Kuralları](#iş-kuralları)
 7. [Kurulum ve Çalıştırma](#kurulum-ve-çalıştırma)
-8. [Ekran Görüntüleri](#ekran-görüntüleri)
-9. [REST API](#rest-api)
-10. [MCP Sunucusu](#mcp-sunucusu)
+8. [Arayüz](#arayüz)
+9. [Ekran Görüntüleri](#ekran-görüntüleri)
+10. [REST API](#rest-api)
+11. [MCP Sunucusu](#mcp-sunucusu)
 
 ## Proje Hakkında
 
@@ -43,7 +44,8 @@ Uygulama ayrıca LINQ ile filtreleme yapan bir REST API ve bir yapay zekâ asist
 - SQLite
 - ASP.NET Core Identity (rol bazlı yetkilendirme: Admin, Veteriner, Üye)
 - ModelContextProtocol.AspNetCore (MCP C# SDK)
-- Bootstrap 5, HTML5, CSS3, JavaScript, jQuery (jQuery Validation)
+- Bootstrap 5.3 (açık / koyu tema), HTML5, CSS3, JavaScript, jQuery (jQuery Validation)
+- Lucide simgeleri (yerel SVG sprite, ISC lisansı)
 
 ## Proje Yapısı
 
@@ -65,9 +67,10 @@ VeterinerTakip/                      (depo kökü)
     ├── Dtos/                        API'nin döndürdüğü / aldığı kayıtlar (record) + eşleyici
     ├── Mcp/                         MCP araçları (VeterinerMcpTools)
     ├── ViewModels/                  form ve sayfa modelleri (doğrulama öznitelikleriyle)
-    ├── Helpers/                     doğrulama öznitelikleri, Türkçe mesajlar, API hata biçimi
-    ├── Views/                       Razor görünümleri
-    └── wwwroot/                     css, js (booking.js, validation-rules.js), yüklenen fotoğraflar
+    ├── Helpers/                     doğrulama öznitelikleri, Türkçe mesajlar, API hata biçimi, arayüz yardımcıları
+    ├── TagHelpers/                  <vt-icon> simge etiketi
+    ├── Views/                       Razor görünümleri (_Layout, _PublicLayout, _AuthLayout ve ortak parçalar)
+    └── wwwroot/                     css (tema), js (site.js, booking.js, validation-rules.js), img/icons.svg, yüklenen fotoğraflar
 ```
 
 **Katmanlar:** `Controllers` (MVC) / `Controllers/Api` (REST) / `Mcp` (MCP araçları) → `Services` → `ApplicationDbContext` → SQLite.
@@ -351,23 +354,42 @@ Uygulama **http://localhost:5228** adresinde açılır (`--launch-profile https`
 
 > Bu hesaplar sadece geliştirme / demo içindir; gerçek bir ortamda şifreler değiştirilmelidir. API anahtarları depoda saklanmaz, her kullanıcı kendi profilinden üretir.
 
+## Arayüz
+
+- **Uygulama düzeni (giriş yapan kullanıcı):** solda sabit, koyu renkli kenar çubuğu. Bağlantılar role göre gruplanır (Genel, Dostlarım, Hekim, Yönetim), her bağlantıda simge vardır ve açık sayfa vurgulanır. Altta kullanıcı kutusu bulunur (baş harf avatarı, ad, rol, Profilim, Çıkış). İçerik alanının üstündeki ince çubukta sayfa başlığı, içerik yolu (breadcrumb), sayfa eylemleri, üye için "Randevu Al" ve tema düğmesi yer alır. Telefonda kenar çubuğu, menü düğmesiyle açılan yan panele (offcanvas) dönüşür. Yönetim paneli de aynı düzeni kullanır; yönetim bağlantıları kenar çubuğundadır.
+- **Ziyaretçi düzeni:** açılır menüsü olmayan üst başlık ve çok sütunlu alt bilgi. Açılış sayfasında şunlar vardır:
+  - bölünmüş giriş alanı ve "hekim bul" formu (klinik + uzmanlık alanı seçilir, mevcut hekim listesi filtresine gider);
+  - "3 adımda randevu" şeridi;
+  - klinik kartları.
+  Giriş ve kayıt sayfaları bölünmüş ekrandır: bir yanda renkli çizim paneli, diğer yanda form.
+- **Renkler:** mürdüm (plum) kenar çubuğu, mercan ve kehribar vurgu, sıcak kırık beyaz zemin. Hepsi `wwwroot/css/site.css` başında CSS değişkeni olarak tek yerde tanımlıdır.
+- **Tema:** açık ve koyu tema (Bootstrap 5.3 `data-bs-theme`). Seçim tarayıcıda (localStorage) saklanır. `<head>` içindeki küçük betik temayı CSS'ten önce uyguladığı için sayfa yanlış renkte yanıp sönmez. İlk ziyarette işletim sisteminin tercihi kullanılır.
+- **Ortak parçalar:**
+  - `_PageHeader`: başlık, içerik yolu, eylemler.
+  - `_StatusBadge`: randevu durumu, renkli nokta + yazı.
+  - `_EmptyState`: boş liste için simge + açıklama + eylem.
+  - `<vt-icon>`: simge etiketi.
+
+  Listeler masaüstünde tablo (avatar sütunu, durum rozetleri), telefonda kart görünümündedir. Durum filtreleri sekme (pill) biçimindedir. Formlar bölümlüdür (bölüm başlığı, masaüstünde iki sütun, kayan etiketler).
+- **Simgeler:** [Lucide](https://lucide.dev) v1.89.0. ISC lisanslıdır; bir kısmı Feather projesinden türetilmiştir (MIT). Simgeler `wwwroot/img/icons.svg` içinde yerel bir SVG sprite olarak durur (CDN yok); lisans metni dosyanın başındadır. Emoji sadece içerik olarak kullanılır (hayvan türü).
+
 ## Ekran Görüntüleri
 
-Görüntüler `docs/screenshots/` klasöründedir (1366×768 tarayıcı penceresi, örnek verilerle).
+Görüntüler `docs/screenshots/` klasöründedir: örnek verilerle, 1366×768 tarayıcı penceresi. İstisnalar: 09 1366×900, 17 1366×1400, 20 ise 390 piksel genişliğinde telefon görünümüdür.
 
 ### Herkese açık sayfalar
 
 ![Ana sayfa](docs/screenshots/01_anasayfa.png)
-*Ana sayfa: klinik, hekim ve hizmet sayıları ile klinik kartları.*
+*Ziyaretçi açılış sayfası: bölünmüş giriş alanı, "hekim bul" formu (klinik + uzmanlık alanı), klinik / hekim / hizmet sayıları.*
 
 ![Kayıt formu doğrulama hataları](docs/screenshots/02_kayit_dogrulama_hatalari.png)
 *Üye ol formu: istemci tarafı doğrulama hataları (zorunlu alan, e-posta biçimi, şifre uzunluğu, şifre eşleşmesi).*
 
 ![Giriş](docs/screenshots/03_giris.png)
-*Giriş sayfası.*
+*Giriş sayfası: bölünmüş ekran (solda çizim paneli, sağda form).*
 
 ![Klinikler](docs/screenshots/04_klinikler.png)
-*Klinik listesi.*
+*Klinik listesi: klinik kartları (adres, telefon, hizmetler, hekim sayısı).*
 
 ![Hekimler ve filtre](docs/screenshots/05_hekimler_filtre.png)
 *Veteriner hekim listesi; klinik, uzmanlık ve hizmete göre filtre (burada klinik filtresi).*
@@ -375,10 +397,10 @@ Görüntüler `docs/screenshots/` klasöründedir (1366×768 tarayıcı penceres
 ### Üye
 
 ![Üye ana sayfası](docs/screenshots/06_uye_ana_sayfa.png)
-*Üye ana sayfası: yaklaşan randevular, geciken / yaklaşan aşılar.*
+*Üye ana sayfası: sıradaki randevu kartı, diğer yaklaşan randevular, evcil hayvan şeridi, yaklaşan / geciken aşılar zaman çizelgesi.*
 
 ![Evcil hayvanlarım](docs/screenshots/07_hayvanlarim.png)
-*Evcil hayvan listesi.*
+*Evcil hayvan listesi: avatar sütunlu tablo, isim ve tür filtresi.*
 
 ![Hayvan detayı ve aşılar](docs/screenshots/08_hayvan_detay_asilar.png)
 *Hayvan detayı: aşı geçmişi (Yaklaşıyor / Gecikti rozetleri), randevular ve muayene notları.*
@@ -390,12 +412,12 @@ Görüntüler `docs/screenshots/` klasöründedir (1366×768 tarayıcı penceres
 *Çakışan saat seçilince kuralın nedeni Türkçe olarak gösterilir.*
 
 ![Randevularım](docs/screenshots/11_randevularim.png)
-*Randevularım: durum rozetleri ve filtre.*
+*Randevularım: durum sekmeleri, tarih filtresi ve noktalı durum rozetleri.*
 
 ### Veteriner
 
 ![Hekim paneli](docs/screenshots/12_veteriner_paneli_bekleyen.png)
-*Hekim paneli: onay bekleyen randevu ve Onayla / Reddet düğmeleri.*
+*Hekim paneli: sayı kutucukları, bugünün gündemi (zaman çizelgesi) ve onay bekleyen randevularda Onayla / Reddet düğmeleri.*
 
 ![Red nedeni](docs/screenshots/12b_veteriner_red_nedeni.png)
 *Reddet düğmesi: red nedeni zorunludur, hayvan sahibine randevu detayında gösterilir.*
@@ -406,13 +428,13 @@ Görüntüler `docs/screenshots/` klasöründedir (1366×768 tarayıcı penceres
 ### Admin
 
 ![Yönetim paneli](docs/screenshots/14_admin_panel.png)
-*Yönetim paneli özeti.*
+*Yönetim paneli özeti: simgeli sayı kutucukları ve hızlı işlemler; yönetim bağlantıları kenar çubuğunda.*
 
 ![Klinik çalışma saatleri](docs/screenshots/15_admin_klinik_calisma_saatleri.png)
 *Kliniğin haftalık çalışma saatleri (gün gün açık / kapalı).*
 
 ![Veteriner hekim formu](docs/screenshots/16_admin_hekim_formu.png)
-*Veteriner hekim düzenleme: uzmanlık alanları ve verebildiği hizmetler.*
+*Veteriner hekim düzenleme: bölümlü form, uzmanlık alanları ve verebildiği hizmetler.*
 
 ### Hesap ve yetki
 
@@ -421,6 +443,14 @@ Görüntüler `docs/screenshots/` klasöründedir (1366×768 tarayıcı penceres
 
 ![Erişim engellendi](docs/screenshots/18_erisim_engellendi.png)
 *Yetkisiz sayfa (üye `/Admin` adresini açmaya çalıştı): erişim engellendi sayfası (HTTP 403).*
+
+### Tema ve mobil görünüm
+
+![Koyu tema](docs/screenshots/19_karanlik_tema.png)
+*Koyu tema (üst çubuktaki ay / güneş düğmesi; seçim tarayıcıda saklanır).*
+
+![Mobil menü](docs/screenshots/20_mobil_menu.png)
+*Telefon görünümü (390 piksel): kenar çubuğu menü düğmesiyle açılan yan panel olarak.*
 
 MCP istemcisi ekran görüntüleri [MCP Sunucusu](#mcp-sunucusu) bölümündedir.
 
