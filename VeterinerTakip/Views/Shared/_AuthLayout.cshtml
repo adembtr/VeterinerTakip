@@ -1,0 +1,50 @@
+@* Giriş ve kayıt sayfaları için bölünmüş ekran: solda renkli çizim paneli, sağda form.
+   Sayfa ViewData["ArtTitle"] ile sol paneldeki başlığı verir. *@
+@{
+    var artTitle = ViewData["ArtTitle"] as string ?? "Can dostlarınızın sağlığı, tek bir yerde.";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <partial name="_HeadAssets" />
+</head>
+<body>
+    <div class="vt-auth">
+        <aside class="vt-auth-art">
+            <a class="vt-brand-link" href="~/"><partial name="_BrandMark" /> VetTakip</a>
+            <div>
+                <div class="vt-art-orbit" aria-hidden="true">
+                    <span class="vt-art-core"><vt-icon name="paw-print" /></span>
+                    <span class="vt-art-dot d1"><vt-icon name="heart-pulse" /></span>
+                    <span class="vt-art-dot d2"><vt-icon name="syringe" /></span>
+                    <span class="vt-art-dot d3"><vt-icon name="calendar-check" /></span>
+                </div>
+                <h2 class="mt-4">@artTitle</h2>
+                <ul class="vt-auth-points">
+                    <li><vt-icon name="calendar-plus" /><span>Hekimin müsait saatlerini görün, birkaç adımda randevu alın.</span></li>
+                    <li><vt-icon name="syringe" /><span>Yaklaşan ve geciken aşıları kaçırmayın.</span></li>
+                    <li><vt-icon name="notebook-pen" /><span>Muayene notlarına ve geçmiş randevulara her zaman ulaşın.</span></li>
+                </ul>
+            </div>
+            <small class="opacity-75">&copy; 2026 VetTakip</small>
+        </aside>
+
+        <main role="main" class="vt-auth-form-side">
+            <div class="vt-auth-top">
+                <a class="vt-brand-link d-lg-none" href="~/"><partial name="_BrandMark" /> VetTakip</a>
+                <a class="vt-link-arrow small d-none d-lg-inline-flex" href="~/"><vt-icon name="house" /> Ana sayfaya dön</a>
+                <partial name="_ThemeToggle" />
+            </div>
+            <div class="vt-auth-form">
+                <partial name="_StatusMessages" />
+                @RenderBody()
+            </div>
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -13,12 +13,13 @@ public class HomeController : Controller
     private readonly IAppointmentService _appointmentService;
     private readonly IVaccinationService _vaccinationService;
     private readonly IPetService _petService;
+    private readonly ISpecialtyService _specialtyService;
     private readonly IUserScopeService _scopes;
     private readonly UserManager<ApplicationUser> _userManager;
 
     public HomeController(IClinicService clinicService, IAppointmentService appointmentService,
         IVaccinationService vaccinationService, IPetService petService, IUserScopeService scopes,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager, ISpecialtyService specialtyService)
     {
         _clinicService = clinicService;
         _appointmentService = appointmentService;
@@ -26,6 +27,7 @@ public class HomeController : Controller
         _petService = petService;
         _scopes = scopes;
         _userManager = userManager;
+        _specialtyService = specialtyService;
     }
 
     public async Task<IActionResult> Index()
@@ -35,7 +37,8 @@ public class HomeController : Controller
         {
             Clinics = clinics,
             VeterinarianCount = clinics.Sum(c => c.Veterinarians.Count),
-            ServiceCount = clinics.Sum(c => c.Services.Count(s => s.IsActive))
+            ServiceCount = clinics.Sum(c => c.Services.Count(s => s.IsActive)),
+            Specialties = await _specialtyService.GetAllAsync()
         };
 
         if (User.Identity?.IsAuthenticated == true)
@@ -52,7 +55,8 @@ public class HomeController : Controller
                     .Where(a => a.Status is AppointmentStatus.Bekliyor or AppointmentStatus.Onaylandi)
                     .OrderBy(a => a.StartTime).Take(5).ToList();
                 model.DueVaccinations = await _vaccinationService.GetScheduleAsync(scope, onlyActionable: true);
-                model.PetCount = (await _petService.GetListAsync(scope)).Count;
+                model.Pets = await _petService.GetListAsync(scope);
+                model.PetCount = model.Pets.Count;
             }
 
             if (scope.IsVet)

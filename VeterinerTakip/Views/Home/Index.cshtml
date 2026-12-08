@@ -1,10 +1,21 @@
 @model HomeViewModel
 @{
     ViewData["Title"] = "Ana Sayfa";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    if (signedIn)
+    {
+        ViewData["HeaderTitle"] = $"Merhaba {Model.UserFirstName} 👋";
+        ViewData["HideCrumbs"] = true;
+        ViewData["Subtitle"] = DateTime.Today.ToString("d MMMM yyyy, dddd");
+    }
+    else
+    {
+        ViewData["FullBleed"] = true;
+    }
 }
+
 @if (Model.ShowMemberSummary || Model.ShowVetSummary)
 {
-    <h1 class="h3 mb-3">Merhaba @Model.UserFirstName 👋</h1>
     @if (Model.ShowVetSummary)
     {
         <partial name="_VetSummary" model="Model" />
@@ -14,85 +25,132 @@
         <partial name="_MemberSummary" model="Model" />
     }
 }
+else if (signedIn)
+{
+    @* Yönetici (veya rolsüz hesap): kısa giriş + klinikler *@
+    @if (User.IsInRole(Roles.Admin))
+    {
+        <div class="vt-band d-flex flex-wrap align-items-center gap-3 mb-4">
+            <div class="flex-grow-1">
+                <h2 class="h4 mb-1">Yönetim paneli</h2>
+                <p class="mb-0">Klinikleri, hizmetleri, hekimleri, randevuları ve kullanıcıları buradan yönetebilirsiniz.</p>
+            </div>
+            <a class="btn btn-primary" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><vt-icon name="layout-dashboard" /> Özete git</a>
+        </div>
+    }
+    <h2 class="vt-section-title h4 mb-3">Kliniklerimiz</h2>
+    <div class="row g-4">
+        @for (var i = 0; i < Model.Clinics.Count; i++)
+        {
+            <div class="col-md-6"><partial name="_ClinicCard" model="Model.Clinics[i]" view-data='new ViewDataDictionary(ViewData) { ["Alt"] = i % 2 == 1 }' /></div>
+        }
+    </div>
+}
 else
 {
-<section class="vt-hero p-4 p-md-5 mb-4">
-    <div class="row align-items-center">
-        <div class="col-lg-8">
-            <h1 class="display-6 fw-semibold">Can dostlarınızın sağlığı için kolay randevu</h1>
-            <p class="lead mb-4">
-                Kliniklerimizi ve veteriner hekimlerimizi inceleyin, evcil hayvanlarınızın aşı takvimini takip edin,
-                size uygun hekimden online randevu alın.
-            </p>
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <a class="btn btn-light btn-lg me-2" asp-controller="Veterinarians" asp-action="Index">Hekim Bul</a>
-                <a class="btn btn-outline-light btn-lg" asp-controller="Clinics" asp-action="Index">Klinikler</a>
-            }
-            else
-            {
-                <a class="btn btn-light btn-lg me-2" asp-controller="Account" asp-action="Register">Hemen Üye Ol</a>
-                <a class="btn btn-outline-light btn-lg" asp-controller="Veterinarians" asp-action="Index">Hekimlerimizi Tanıyın</a>
-            }
-        </div>
-        <div class="col-lg-4 d-none d-lg-block text-center" style="font-size:6rem">🐶🐱</div>
-    </div>
-</section>
-}
-
-<div class="row g-3 mb-4 text-center">
-    <div class="col-4">
-        <div class="card"><div class="card-body"><div class="vt-stat">@Model.Clinics.Count</div><div class="text-muted">Klinik</div></div></div>
-    </div>
-    <div class="col-4">
-        <div class="card"><div class="card-body"><div class="vt-stat">@Model.VeterinarianCount</div><div class="text-muted">Veteriner Hekim</div></div></div>
-    </div>
-    <div class="col-4">
-        <div class="card"><div class="card-body"><div class="vt-stat">@Model.ServiceCount</div><div class="text-muted">Hizmet</div></div></div>
-    </div>
-</div>
-
-<h2 class="h4 mb-3">Kliniklerimiz</h2>
-@if (!Model.Clinics.Any())
-{
-    <div class="alert alert-info">Henüz klinik eklenmemiş.</div>
-}
-<div class="row g-3">
-    @foreach (var c in Model.Clinics)
-    {
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h3 class="h5">@c.Name</h3>
-                    <p class="text-muted small mb-2">@c.Address</p>
-                    <p class="mb-3 small">
-                        📞 @c.Phone &nbsp;·&nbsp; @c.Veterinarians.Count hekim &nbsp;·&nbsp; @c.Services.Count(s => s.IsActive) hizmet
+    <section class="vt-landing-hero">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6">
+                    <span class="vt-eyebrow"><vt-icon name="sparkles" /> Online veteriner randevusu</span>
+                    <h1 class="vt-display mt-3 mb-3">Can dostunuz için <em>doğru hekim</em>, doğru saat.</h1>
+                    <p class="vt-lead mb-4">
+                        Kliniklerimizi ve veteriner hekimlerimizi inceleyin, size uygun hekimden online randevu alın,
+                        evcil hayvanlarınızın aşı takvimini tek yerden takip edin.
                     </p>
-                    <a class="btn btn-outline-primary btn-sm" asp-controller="Clinics" asp-action="Details" asp-route-id="@c.Id">Kliniği İncele</a>
-                    <a class="btn btn-link btn-sm" asp-controller="Veterinarians" asp-action="Index" asp-route-clinicId="@c.Id">Hekimleri</a>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register"><vt-icon name="user-plus" /> Hemen Üye Ol</a>
+                        <a class="btn btn-soft btn-lg" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+                    </div>
+                    <div class="vt-hero-facts">
+                        <div class="vt-hero-fact"><vt-icon name="building-2" class="vt-icon-lg text-primary" /><div><strong>@Model.Clinics.Count</strong>klinik</div></div>
+                        <div class="vt-hero-fact"><vt-icon name="stethoscope" class="vt-icon-lg text-primary" /><div><strong>@Model.VeterinarianCount</strong>veteriner hekim</div></div>
+                        <div class="vt-hero-fact"><vt-icon name="list-checks" class="vt-icon-lg text-primary" /><div><strong>@Model.ServiceCount</strong>hizmet</div></div>
+                    </div>
+                </div>
+                <div class="col-lg-5 offset-lg-1">
+                    <form method="get" asp-controller="Veterinarians" asp-action="Index" class="vt-finder" aria-labelledby="finder-title">
+                        <span class="vt-finder-badge"><vt-icon name="search" class="vt-icon-lg" /></span>
+                        <h2 class="h4 mb-1" id="finder-title">Hekim bul</h2>
+                        <p class="text-body-secondary small mb-4">Klinik ve uzmanlık alanı seçin, size uygun hekimleri listeleyelim.</p>
+                        <div class="form-floating mb-3">
+                            <select class="form-select" id="find-clinic" name="clinicId">
+                                <option value="">Tüm klinikler</option>
+                                @foreach (var c in Model.Clinics)
+                                {
+                                    <option value="@c.Id">@c.Name</option>
+                                }
+                            </select>
+                            <label for="find-clinic">Klinik</label>
+                        </div>
+                        <div class="form-floating mb-4">
+                            <select class="form-select" id="find-specialty" name="specialtyId">
+                                <option value="">Tüm uzmanlık alanları</option>
+                                @foreach (var s in Model.Specialties)
+                                {
+                                    <option value="@s.Id">@s.Name</option>
+                                }
+                            </select>
+                            <label for="find-specialty">Uzmanlık alanı</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100"><vt-icon name="search" /> Hekimleri Göster</button>
+                    </form>
                 </div>
             </div>
         </div>
-    }
-</div>
+    </section>
 
-<div class="row g-3 mt-4">
-    <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-            <h3 class="h6">📅 Online Randevu</h3>
-            <p class="small text-muted mb-0">Hizmeti ve hekimi seçin; sistem hekimin müsaitliğine ve diğer randevulara göre uygun saati kontrol eder.</p>
-        </div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-            <h3 class="h6">💉 Aşı Takibi</h3>
-            <p class="small text-muted mb-0">Evcil hayvanlarınızın aşı geçmişini ve yaklaşan aşı tarihlerini tek yerden görün.</p>
-        </div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-            <h3 class="h6">🩺 Muayene Notları</h3>
-            <p class="small text-muted mb-0">Tamamlanan randevularda hekiminizin girdiği teşhis ve tedavi notlarına ulaşın.</p>
-        </div></div>
-    </div>
-</div>
+    <section class="container py-5">
+        <div class="text-center mb-5">
+            <h2 class="vt-section-title">3 adımda randevu</h2>
+            <p class="text-body-secondary mb-0">Kayıttan muayene notuna kadar her şey tek yerde.</p>
+        </div>
+        <div class="vt-steps">
+            <div class="vt-step">
+                <span class="vt-step-num"><vt-icon name="paw-print" /></span>
+                <h3><span>1.</span> Üye olun, dostunuzu ekleyin</h3>
+                <p>Evcil hayvanınızın türünü, doğum tarihini ve kilosunu kaydedin; isterseniz fotoğraf ekleyin.</p>
+            </div>
+            <div class="vt-step">
+                <span class="vt-step-num"><vt-icon name="calendar-plus" /></span>
+                <h3><span>2.</span> Hizmeti ve saati seçin</h3>
+                <p>Sistem hekimin müsaitliğine ve diğer randevulara göre boş saatleri gösterir.</p>
+            </div>
+            <div class="vt-step">
+                <span class="vt-step-num"><vt-icon name="calendar-check" /></span>
+                <h3><span>3.</span> Hekim onaylasın, siz takip edin</h3>
+                <p>Onaylanan randevunuzu, aşı takviminizi ve muayene notlarını panelinizden izleyin.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="container pb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+            <div>
+                <h2 class="vt-section-title mb-1">Kliniklerimiz</h2>
+                <p class="text-body-secondary mb-0">Çalışma saatlerini, hizmetleri ve hekimleri inceleyin.</p>
+            </div>
+            <a class="vt-link-arrow" asp-controller="Clinics" asp-action="Index">Tüm klinikler <vt-icon name="arrow-right" /></a>
+        </div>
+        @if (!Model.Clinics.Any())
+        {
+            <partial name="_EmptyState" model='new EmptyState("building-2", "Henüz klinik eklenmemiş")' />
+        }
+        <div class="row g-4">
+            @for (var i = 0; i < Model.Clinics.Count; i++)
+            {
+                <div class="col-md-6"><partial name="_ClinicCard" model="Model.Clinics[i]" view-data='new ViewDataDictionary(ViewData) { ["Alt"] = i % 2 == 1 }' /></div>
+            }
+        </div>
+    </section>
+
+    <section class="container pb-5">
+        <div class="vt-band d-flex flex-wrap align-items-center gap-4">
+            <div class="flex-grow-1">
+                <h2 class="h3 mb-2">Aşı takibi ve muayene notları bir arada</h2>
+                <p class="mb-0">Yaklaşan aşıları kaçırmayın; tamamlanan randevularda hekiminizin teşhis ve tedavi notlarına ulaşın.</p>
+            </div>
+            <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">Ücretsiz hesap oluştur <vt-icon name="arrow-right" /></a>
+        </div>
+    </section>
+}

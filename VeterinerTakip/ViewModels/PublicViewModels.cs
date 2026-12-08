@@ -10,6 +10,7 @@ public class HomeViewModel
     public List<Clinic> Clinics { get; set; } = new();
     public int VeterinarianCount { get; set; }
     public int ServiceCount { get; set; }
+    public List<Specialty> Specialties { get; set; } = new(); // açılış sayfasındaki "hekim bul" formu için
 
     public string? UserFirstName { get; set; }
 
@@ -18,6 +19,7 @@ public class HomeViewModel
     public List<Appointment> UpcomingAppointments { get; set; } = new();
     public List<VaccinationItem> DueVaccinations { get; set; } = new();
     public int PetCount { get; set; }
+    public List<Pet> Pets { get; set; } = new(); // ana sayfadaki hayvan avatar şeridi
 
     // Veteriner için
     public bool ShowVetSummary { get; set; }

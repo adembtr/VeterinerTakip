@@ -1,0 +1,41 @@
+@model Clinic
+@* Klinik kartı (açılış sayfası, klinik listesi). Kapak rengi sırayla değişir: view-data ["Alt"] = true *@
+@{
+    var alt = ViewData["Alt"] as bool? ?? false;
+    var services = Model.Services.Where(s => s.IsActive).OrderBy(s => s.Name).ToList();
+}
+<article class="vt-clinic-card">
+    <div class="vt-clinic-cover@(alt ? " alt" : "")">
+        <span class="vt-clinic-monogram"><vt-icon name="building-2" class="vt-icon-lg" /></span>
+    </div>
+    <div class="vt-clinic-body">
+        <h3><a class="vt-cell-title" asp-area="" asp-controller="Clinics" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></h3>
+        <div class="vt-meta mb-3">
+            <span><vt-icon name="map-pin" /> @Model.Address</span>
+            <span><vt-icon name="phone" /> @Model.Phone</span>
+            @if (!string.IsNullOrEmpty(Model.Email))
+            {
+                <span><vt-icon name="mail" /> @Model.Email</span>
+            }
+        </div>
+        <div class="d-flex flex-wrap gap-1">
+            @foreach (var s in services.Take(4))
+            {
+                <span class="vt-chip">@s.Name</span>
+            }
+            @if (services.Count > 4)
+            {
+                <span class="vt-chip vt-chip-plum">+@(services.Count - 4) hizmet</span>
+            }
+        </div>
+    </div>
+    <div class="vt-clinic-foot">
+        <span class="small text-body-secondary">
+            <vt-icon name="stethoscope" /> @Model.Veterinarians.Count hekim · @services.Count hizmet
+        </span>
+        <span class="d-flex gap-3">
+            <a class="vt-link-arrow small" asp-area="" asp-controller="Veterinarians" asp-action="Index" asp-route-clinicId="@Model.Id">Hekimleri</a>
+            <a class="vt-link-arrow small" asp-area="" asp-controller="Clinics" asp-action="Details" asp-route-id="@Model.Id">İncele <vt-icon name="arrow-right" /></a>
+        </span>
+    </div>
+</article>

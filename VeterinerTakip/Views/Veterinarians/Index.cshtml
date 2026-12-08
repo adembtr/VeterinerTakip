@@ -1,57 +1,43 @@
 @model VetSearchViewModel
 @{
     ViewData["Title"] = "Veteriner Hekimler";
+    ViewData["Subtitle"] = "Kliniğe, uzmanlık alanına veya verdiği hizmete göre hekim arayın.";
 }
-<h1 class="h3 mb-3">Veteriner Hekimler</h1>
-
-<form method="get" asp-action="Index" class="card card-body mb-4">
-    <div class="row g-2 align-items-end">
-        <div class="col-md-3">
-            <label class="form-label small" for="clinicId">Klinik</label>
-            <select id="clinicId" name="clinicId" class="form-select" asp-items="Model.Clinics">
-                <option value="">Tümü</option>
-            </select>
-        </div>
-        <div class="col-md-3">
-            <label class="form-label small" for="specialtyId">Uzmanlık Alanı</label>
-            <select id="specialtyId" name="specialtyId" class="form-select" asp-items="Model.Specialties">
-                <option value="">Tümü</option>
-            </select>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label small" for="serviceId">Verdiği Hizmet</label>
-            <select id="serviceId" name="serviceId" class="form-select" asp-items="Model.Services">
-                <option value="">Tümü</option>
-            </select>
-        </div>
-        <div class="col-md-2 d-grid">
-            <button type="submit" class="btn btn-primary">Filtrele</button>
-        </div>
+<form method="get" asp-action="Index" class="vt-filter">
+    <div>
+        <label class="form-label" for="clinicId">Klinik</label>
+        <select id="clinicId" name="clinicId" class="form-select" asp-items="Model.Clinics">
+            <option value="">Tümü</option>
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="specialtyId">Uzmanlık Alanı</label>
+        <select id="specialtyId" name="specialtyId" class="form-select" asp-items="Model.Specialties">
+            <option value="">Tümü</option>
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="serviceId">Verdiği Hizmet</label>
+        <select id="serviceId" name="serviceId" class="form-select" asp-items="Model.Services">
+            <option value="">Tümü</option>
+        </select>
+    </div>
+    <div class="vt-filter-buttons">
+        <button type="submit" class="btn btn-primary"><vt-icon name="filter" /> Filtrele</button>
+        <a class="btn btn-link" asp-action="Index">Temizle</a>
     </div>
 </form>
 
 @if (!Model.Results.Any())
 {
-    <div class="alert alert-info">Seçilen filtrelere uygun hekim bulunamadı.</div>
+    <partial name="_EmptyState" model='new EmptyState("search", "Seçilen filtrelere uygun hekim bulunamadı.", "Filtreleri değiştirip tekrar deneyin.", null, null)' />
 }
+<p class="small text-body-secondary mb-3">@Model.Results.Count hekim listeleniyor</p>
 <div class="row g-3">
     @foreach (var v in Model.Results)
     {
-        <div class="col-md-6 col-lg-4">
-            <div class="card h-100">
-                <div class="card-body d-flex flex-column">
-                    <h2 class="h5 mb-1">@v.FullName</h2>
-                    <p class="small text-muted mb-2">🏥 @v.Clinic.Name</p>
-                    <div class="mb-2">
-                        @foreach (var s in v.Specialties.OrderBy(s => s.Name))
-                        {
-                            <span class="badge bg-light text-dark border me-1 mb-1">@s.Name</span>
-                        }
-                    </div>
-                    <p class="small mb-3">@v.Services.Count(s => s.IsActive) hizmet veriyor</p>
-                    <a class="btn btn-outline-primary btn-sm mt-auto align-self-start" asp-action="Details" asp-route-id="@v.Id">Profili Gör</a>
-                </div>
-            </div>
+        <div class="col-md-6 col-xl-4">
+            <partial name="_VetCard" model="v" />
         </div>
     }
 </div>

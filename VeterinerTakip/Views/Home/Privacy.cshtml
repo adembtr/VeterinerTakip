@@ -1,9 +1,15 @@
 @{
     ViewData["Title"] = "Gizlilik";
 }
-<h1 class="h3">@ViewData["Title"]</h1>
-<p>
-    Bu uygulama bir ders projesidir. Kayıt sırasında girilen ad, soyad ve e-posta bilgileri ile evcil hayvan ve randevu
-    bilgileri yalnızca randevu ve hasta takibi amacıyla saklanır; üçüncü kişilerle paylaşılmaz.
-</p>
-<p>Şifreler veritabanında açık metin olarak değil, ASP.NET Core Identity tarafından özetlenerek (hash) saklanır.</p>
+<section class="vt-panel" style="max-width:52rem">
+    <div class="d-flex gap-3">
+        <span class="vt-form-section-icon"><vt-icon name="shield-check" /></span>
+        <div>
+            <p>
+                Bu uygulama bir ders projesidir. Kayıt sırasında girilen ad, soyad ve e-posta bilgileri ile evcil hayvan ve randevu
+                bilgileri yalnızca randevu ve hasta takibi amacıyla saklanır; üçüncü kişilerle paylaşılmaz.
+            </p>
+            <p class="mb-0">Şifreler veritabanında açık metin olarak değil, ASP.NET Core Identity tarafından özetlenerek (hash) saklanır.</p>
+        </div>
+    </div>
+</section>

@@ -1,89 +1,83 @@
 @model Veterinarian
 @{
     ViewData["Title"] = Model.FullName;
+    ViewData["Crumbs"] = new[] { new Crumb("Veteriner Hekimler", Url.Action("Index")) };
+    var activeServices = Model.Services.Where(s => s.IsActive).OrderBy(s => s.Name).ToList();
 }
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a asp-action="Index">Veteriner Hekimler</a></li>
-        <li class="breadcrumb-item active" aria-current="page">@Model.FullName</li>
-    </ol>
-</nav>
-
 <div class="row g-4">
     <div class="col-lg-5">
-        <div class="card h-100">
-            <div class="card-body">
-                <h1 class="h3 mb-1">@Model.FullName</h1>
-                <p class="mb-2">
-                    🏥 <a asp-controller="Clinics" asp-action="Details" asp-route-id="@Model.ClinicId">@Model.Clinic.Name</a>
-                </p>
-                @if (!string.IsNullOrEmpty(Model.Phone))
-                {
-                    <p class="small mb-2">📞 @Model.Phone</p>
-                }
-                <div class="mb-3">
-                    @foreach (var s in Model.Specialties.OrderBy(s => s.Name))
-                    {
-                        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle me-1">@s.Name</span>
-                    }
+        <section class="vt-panel h-100">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="vt-avatar vt-avatar-xl vt-tone-@DisplayHelpers.AvatarTone(Model.FullName)" style="font-size:2rem">@DisplayHelpers.Initials(Model.FullName)</span>
+                <div class="min-w-0">
+                    <h2 class="h5 mb-1">@Model.FullName</h2>
+                    <a class="vt-link-arrow small" asp-controller="Clinics" asp-action="Details" asp-route-id="@Model.ClinicId"><vt-icon name="building-2" /> @Model.Clinic.Name</a>
                 </div>
-                @if (!string.IsNullOrEmpty(Model.Bio))
+            </div>
+            @if (!string.IsNullOrEmpty(Model.Phone))
+            {
+                <div class="vt-meta mb-3"><span><vt-icon name="phone" /> @Model.Phone</span></div>
+            }
+            <div class="d-flex flex-wrap gap-1 mb-3">
+                @foreach (var s in Model.Specialties.OrderBy(s => s.Name))
                 {
-                    <p class="text-muted">@Model.Bio</p>
+                    <span class="vt-chip vt-chip-plum">@s.Name</span>
                 }
             </div>
-        </div>
+            @if (!string.IsNullOrEmpty(Model.Bio))
+            {
+                <p class="text-body-secondary mb-0">@Model.Bio</p>
+            }
+        </section>
     </div>
     <div class="col-lg-7">
-        <div class="card mb-4">
-            <div class="card-body">
-                <h2 class="h5">Verdiği Hizmetler</h2>
-                @{ var activeServices = Model.Services.Where(s => s.IsActive).OrderBy(s => s.Name).ToList(); }
-                @if (!activeServices.Any())
-                {
-                    <p class="text-muted mb-0">Tanımlı hizmet yok.</p>
-                }
-                else
-                {
-                    <table class="table table-sm mb-0">
+        <section class="vt-panel mb-4">
+            <h2 class="vt-panel-title"><vt-icon name="list-checks" /> Verdiği hizmetler <span class="vt-count">@activeServices.Count</span></h2>
+            @if (!activeServices.Any())
+            {
+                <partial name="_EmptyState" model='new EmptyState("list-checks", "Tanımlı hizmet yok.")'
+                         view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
+            }
+            else
+            {
+                <div class="vt-table-wrap shadow-none">
+                    <table class="table vt-table">
                         <thead><tr><th>Hizmet</th><th class="text-end">Süre</th><th class="text-end">Ücret</th></tr></thead>
                         <tbody>
                             @foreach (var s in activeServices)
                             {
                                 <tr>
-                                    <td>@s.Name</td>
-                                    <td class="text-end">@s.DurationMinutes dk</td>
-                                    <td class="text-end">@s.Price.ToString("N2") ₺</td>
+                                    <td class="vt-td-main"><span class="vt-cell-title">@s.Name</span></td>
+                                    <td data-label="Süre" class="text-end text-nowrap">@s.DurationMinutes dk</td>
+                                    <td data-label="Ücret" class="text-end text-nowrap fw-semibold">@s.Price.ToString("N2") ₺</td>
                                 </tr>
                             }
                         </tbody>
                     </table>
+                </div>
+            }
+        </section>
+        <section class="vt-panel">
+            <h2 class="vt-panel-title"><vt-icon name="calendar-clock" /> Haftalık müsaitlik</h2>
+            <ul class="vt-hours">
+                @foreach (var day in DayNames.WeekOrder)
+                {
+                    var slots = Model.Availabilities.Where(a => a.DayOfWeek == day).OrderBy(a => a.StartTime).ToList();
+                    <li class="@(day == DateTime.Today.DayOfWeek ? "today" : "")">
+                        <span>@DayNames.Turkish(day)</span>
+                        <span class="text-end">
+                            @if (slots.Any())
+                            {
+                                @string.Join(", ", slots.Select(a => $"{a.StartTime:HH:mm}-{a.EndTime:HH:mm}"))
+                            }
+                            else
+                            {
+                                <span class="text-body-secondary">Müsait değil</span>
+                            }
+                        </span>
+                    </li>
                 }
-            </div>
-        </div>
-        <div class="card">
-            <div class="card-body">
-                <h2 class="h5">Haftalık Müsaitlik</h2>
-                <table class="table table-sm mb-0">
-                    @foreach (var day in DayNames.WeekOrder)
-                    {
-                        var slots = Model.Availabilities.Where(a => a.DayOfWeek == day).OrderBy(a => a.StartTime).ToList();
-                        <tr>
-                            <td style="width:35%">@DayNames.Turkish(day)</td>
-                            <td>
-                                @if (slots.Any())
-                                {
-                                    @string.Join(", ", slots.Select(a => $"{a.StartTime:HH:mm}-{a.EndTime:HH:mm}"))
-                                }
-                                else
-                                {
-                                    <span class="text-muted">Müsait değil</span>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </table>
-            </div>
-        </div>
+            </ul>
+        </section>
     </div>
 </div>

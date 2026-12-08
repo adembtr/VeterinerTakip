@@ -1,34 +1,15 @@
 @model List<Clinic>
 @{
     ViewData["Title"] = "Klinikler";
+    ViewData["Subtitle"] = "Çalışma saatlerini, hizmetleri ve hekimleri inceleyin.";
 }
-<h1 class="h3 mb-3">Klinikler</h1>
 @if (!Model.Any())
 {
-    <div class="alert alert-info">Henüz klinik eklenmemiş.</div>
+    <partial name="_EmptyState" model='new EmptyState("building-2", "Henüz klinik eklenmemiş.")' />
 }
-<div class="row g-3">
-    @foreach (var c in Model)
+<div class="row g-4">
+    @for (var i = 0; i < Model.Count; i++)
     {
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h2 class="h5"><a asp-action="Details" asp-route-id="@c.Id" class="text-decoration-none">@c.Name</a></h2>
-                    <p class="text-muted small mb-1">@c.Address</p>
-                    <p class="small mb-2">📞 @c.Phone @if (!string.IsNullOrEmpty(c.Email)) { <span>&nbsp;·&nbsp; ✉️ @c.Email</span> }</p>
-                    <div class="mb-3">
-                        @foreach (var s in c.Services.Where(s => s.IsActive).OrderBy(s => s.Name).Take(4))
-                        {
-                            <span class="badge bg-light text-dark border me-1 mb-1">@s.Name</span>
-                        }
-                        @if (c.Services.Count(s => s.IsActive) > 4)
-                        {
-                            <span class="small text-muted">+@(c.Services.Count(s => s.IsActive) - 4) hizmet</span>
-                        }
-                    </div>
-                    <a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@c.Id">Detaylar</a>
-                </div>
-            </div>
-        </div>
+        <div class="col-md-6"><partial name="_ClinicCard" model="Model[i]" view-data='new ViewDataDictionary(ViewData) { ["Alt"] = i % 2 == 1 }' /></div>
     }
 </div>

@@ -1,100 +1,95 @@
 @model Clinic
 @{
     ViewData["Title"] = Model.Name;
+    ViewData["Crumbs"] = new[] { new Crumb("Klinikler", Url.Action("Index")) };
     var hours = Model.WorkingHours.ToDictionary(h => h.DayOfWeek);
 }
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a asp-action="Index">Klinikler</a></li>
-        <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
-    </ol>
-</nav>
+@section PageActions {
+    <a class="btn btn-soft" asp-controller="Veterinarians" asp-action="Index" asp-route-clinicId="@Model.Id"><vt-icon name="stethoscope" /> Hekimleri listele</a>
+}
 
-<div class="card mb-4">
-    <div class="card-body">
-        <h1 class="h3">@Model.Name</h1>
-        <p class="mb-1">📍 @Model.Address</p>
-        <p class="mb-0">📞 @Model.Phone @if (!string.IsNullOrEmpty(Model.Email)) { <span>&nbsp;·&nbsp; ✉️ @Model.Email</span> }</p>
-    </div>
-</div>
-
-<div class="row g-4">
-    <div class="col-lg-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h2 class="h5">Çalışma Saatleri</h2>
-                <table class="table table-sm mb-0">
-                    @foreach (var day in DayNames.WeekOrder)
-                    {
-                        var h = hours.GetValueOrDefault(day);
-                        <tr class="@(day == DateTime.Today.DayOfWeek ? "fw-semibold" : "")">
-                            <td>@DayNames.Turkish(day)</td>
-                            <td class="text-end">
-                                @if (h != null && h.IsOpen)
-                                {
-                                    @($"{h.OpenTime:HH:mm} - {h.CloseTime:HH:mm}")
-                                }
-                                else
-                                {
-                                    <span class="text-danger">Kapalı</span>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </table>
+<section class="vt-panel mb-4">
+    <div class="vt-profile">
+        <span class="vt-avatar vt-avatar-xl vt-tone-2"><vt-icon name="building-2" class="vt-icon-lg" /></span>
+        <div class="flex-grow-1">
+            <h2 class="h4 mb-2">@Model.Name</h2>
+            <div class="vt-meta">
+                <span><vt-icon name="map-pin" /> @Model.Address</span>
+                <span><vt-icon name="phone" /> @Model.Phone</span>
+                @if (!string.IsNullOrEmpty(Model.Email))
+                {
+                    <span><vt-icon name="mail" /> @Model.Email</span>
+                }
             </div>
         </div>
     </div>
-    <div class="col-lg-8">
-        <div class="card h-100">
-            <div class="card-body">
-                <h2 class="h5">Hizmetler</h2>
-                @if (!Model.Services.Any())
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <section class="vt-panel h-100">
+            <h2 class="vt-panel-title"><vt-icon name="clock" /> Çalışma saatleri</h2>
+            <ul class="vt-hours">
+                @foreach (var day in DayNames.WeekOrder)
                 {
-                    <p class="text-muted">Bu klinikte henüz aktif hizmet yok.</p>
+                    var h = hours.GetValueOrDefault(day);
+                    <li class="@(day == DateTime.Today.DayOfWeek ? "today" : "")">
+                        <span>@DayNames.Turkish(day)</span>
+                        <span>
+                            @if (h != null && h.IsOpen)
+                            {
+                                @($"{h.OpenTime:HH:mm} - {h.CloseTime:HH:mm}")
+                            }
+                            else
+                            {
+                                <span class="text-danger">Kapalı</span>
+                            }
+                        </span>
+                    </li>
                 }
-                else
-                {
-                    <table class="table table-sm align-middle mb-0">
+            </ul>
+        </section>
+    </div>
+    <div class="col-lg-8">
+        <section class="vt-panel h-100">
+            <h2 class="vt-panel-title"><vt-icon name="list-checks" /> Hizmetler <span class="vt-count">@Model.Services.Count</span></h2>
+            @if (!Model.Services.Any())
+            {
+                <partial name="_EmptyState" model='new EmptyState("list-checks", "Bu klinikte henüz aktif hizmet yok.")'
+                         view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
+            }
+            else
+            {
+                <div class="vt-table-wrap shadow-none">
+                    <table class="table vt-table">
                         <thead><tr><th>Hizmet</th><th class="text-end">Süre</th><th class="text-end">Ücret</th></tr></thead>
                         <tbody>
                             @foreach (var s in Model.Services)
                             {
                                 <tr>
-                                    <td>@s.Name<br /><small class="text-muted">@s.Description</small></td>
-                                    <td class="text-end text-nowrap">@s.DurationMinutes dk</td>
-                                    <td class="text-end text-nowrap">@s.Price.ToString("N2") ₺</td>
+                                    <td class="vt-td-main"><span class="vt-cell-title">@s.Name</span><span class="vt-cell-sub">@s.Description</span></td>
+                                    <td data-label="Süre" class="text-end text-nowrap">@s.DurationMinutes dk</td>
+                                    <td data-label="Ücret" class="text-end text-nowrap fw-semibold">@s.Price.ToString("N2") ₺</td>
                                 </tr>
                             }
                         </tbody>
                     </table>
-                }
-            </div>
-        </div>
+                </div>
+            }
+        </section>
     </div>
 </div>
 
-<h2 class="h5 mt-4 mb-3">Veteriner Hekimler</h2>
+<h2 class="vt-section-title h4 mt-5 mb-3">Veteriner hekimler</h2>
 @if (!Model.Veterinarians.Any())
 {
-    <p class="text-muted">Bu klinikte henüz hekim yok.</p>
+    <partial name="_EmptyState" model='new EmptyState("stethoscope", "Bu klinikte henüz hekim yok.")' />
 }
 <div class="row g-3">
     @foreach (var v in Model.Veterinarians.OrderBy(v => v.FirstName))
     {
-        <div class="col-md-6 col-lg-4">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h3 class="h6 mb-1">@v.FullName</h3>
-                    <div class="mb-2">
-                        @foreach (var s in v.Specialties)
-                        {
-                            <span class="badge bg-light text-dark border me-1">@s.Name</span>
-                        }
-                    </div>
-                    <a class="btn btn-outline-primary btn-sm" asp-controller="Veterinarians" asp-action="Details" asp-route-id="@v.Id">Profili Gör</a>
-                </div>
-            </div>
+        <div class="col-md-6 col-xl-4">
+            <partial name="~/Views/Veterinarians/_VetCard.cshtml" model="v" />
         </div>
     }
 </div>

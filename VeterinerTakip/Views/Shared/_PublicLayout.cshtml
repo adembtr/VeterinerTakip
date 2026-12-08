@@ -1,0 +1,107 @@
+@* Ziyaretçiler için herkese açık düzen: açılır menüsüz üst başlık, sayfa başlığı bandı, çok sütunlu alt bilgi.
+   Açılış sayfası ViewData["FullBleed"] = true ile kendi tam genişlik bölümlerini çizer. *@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var fullBleed = ViewData["FullBleed"] as bool? ?? false;
+    string Active(string c, string? a = null) => controller == c && (a == null || action == a) ? "active" : "";
+
+    if (IsSectionDefined("PageActions"))
+    {
+        // Bölüm çıktısı doğrudan yazılır; _PageHeader'a aktarmak için geçici bir yazıcıya alınır
+        var actionsWriter = new System.IO.StringWriter();
+        PushWriter(actionsWriter);
+        await RenderSectionAsync("PageActions");
+        PopWriter();
+        var actionsHtml = actionsWriter.ToString();
+        if (!string.IsNullOrWhiteSpace(actionsHtml))
+        {
+            ViewData["PageActions"] = new Microsoft.AspNetCore.Html.HtmlString(actionsHtml);
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <partial name="_HeadAssets" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <header class="vt-public-header">
+        <div class="container vt-public-bar">
+            <a class="vt-brand-link" href="~/"><partial name="_BrandMark" /> VetTakip</a>
+            <nav aria-label="Ana menü" class="vt-public-nav-wrap">
+                <ul class="vt-public-nav">
+                    <li><a class="@Active("Home", "Index")" href="~/"><vt-icon name="house" /> Ana Sayfa</a></li>
+                    <li><a class="@Active("Clinics")" asp-area="" asp-controller="Clinics" asp-action="Index"><vt-icon name="building-2" /> Klinikler</a></li>
+                    <li><a class="@Active("Veterinarians")" asp-area="" asp-controller="Veterinarians" asp-action="Index"><vt-icon name="stethoscope" /> Veteriner Hekimler</a></li>
+                </ul>
+            </nav>
+            <div class="vt-public-actions">
+                <partial name="_ThemeToggle" />
+                <a class="btn btn-soft" asp-area="" asp-controller="Account" asp-action="Login" aria-label="Giriş Yap">
+                    <vt-icon name="log-in" /><span class="d-none d-sm-inline">Giriş Yap</span>
+                </a>
+                <a class="btn btn-primary" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
+            </div>
+        </div>
+    </header>
+
+    <main role="main" class="vt-public-main flex-grow-1">
+        @if (fullBleed)
+        {
+            <div class="container"><partial name="_StatusMessages" /></div>
+            @RenderBody()
+        }
+        else
+        {
+            <div class="container">
+                <div class="vt-public-head d-flex flex-wrap align-items-end gap-3">
+                    <partial name="_PageHeader" />
+                </div>
+                <partial name="_StatusMessages" />
+                @RenderBody()
+            </div>
+        }
+    </main>
+
+    <footer class="vt-public-footer">
+        <div class="container py-5">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <a class="vt-brand-link mb-3" href="~/"><partial name="_BrandMark" /> VetTakip</a>
+                    <p class="mb-0" style="max-width:26rem">
+                        Veteriner kliniği randevu ve hasta takip sistemi: hekimleri inceleyin, online randevu alın,
+                        evcil hayvanlarınızın aşı takvimini ve muayene notlarını tek yerden izleyin.
+                    </p>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <h2 class="mb-3">Keşfet</h2>
+                    <ul class="list-unstyled d-grid gap-2 mb-0">
+                        <li><a asp-area="" asp-controller="Clinics" asp-action="Index">Klinikler</a></li>
+                        <li><a asp-area="" asp-controller="Veterinarians" asp-action="Index">Veteriner Hekimler</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-4">
+                    <h2 class="mb-3">Hesap</h2>
+                    <ul class="list-unstyled d-grid gap-2 mb-0">
+                        <li><a asp-area="" asp-controller="Account" asp-action="Login">Giriş Yap</a></li>
+                        <li><a asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="vt-footer-bottom">
+            <div class="container py-3 d-flex flex-wrap justify-content-between gap-2">
+                <span>&copy; 2026 Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
+                <span>Simgeler: <a href="https://lucide.dev" rel="noopener">Lucide</a> (ISC)</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
