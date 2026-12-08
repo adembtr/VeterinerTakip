@@ -1,24 +1,18 @@
 @model BookingFormViewModel
 @{
     ViewData["Title"] = "Randevuyu Değiştir";
+    ViewData["Subtitle"] = "Değişiklikten sonra randevu tekrar \"Bekliyor\" durumuna geçer ve hekimin onayını bekler.";
+    ViewData["Crumbs"] = new[] { new Crumb("Randevular", Url.Action("Index")), new Crumb($"#{Model.Id}", Url.Action("Details", new { id = Model.Id })) };
 }
-<div class="row justify-content-center">
-    <div class="col-lg-9">
-        <div class="card">
-            <div class="card-body p-4">
-                <h1 class="h4 mb-1">Randevuyu Değiştir</h1>
-                <p class="text-muted">Değişiklikten sonra randevu tekrar "Bekliyor" durumuna geçer ve hekimin onayını bekler.</p>
-                <form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate id="booking-form" data-exclude-id="@Model.Id"
-                      data-services-url="@Url.Content("~/api/services")" data-vets-url="@Url.Content("~/api/veterinarians")"
-                      data-slots-url="@Url.Content("~/api/availability")">
-                    <partial name="_BookingForm" model="Model" />
-                    <button type="submit" class="btn btn-primary">Kaydet ve Yeniden Onaya Gönder</button>
-                    <a class="btn btn-link" asp-action="Details" asp-route-id="@Model.Id">Vazgeç</a>
-                </form>
-            </div>
-        </div>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate id="booking-form" data-exclude-id="@Model.Id" class="vt-form"
+      data-services-url="@Url.Content("~/api/services")" data-vets-url="@Url.Content("~/api/veterinarians")"
+      data-slots-url="@Url.Content("~/api/availability")">
+    <partial name="_BookingForm" model="Model" />
+    <div class="vt-form-actions">
+        <button type="submit" class="btn btn-primary"><vt-icon name="calendar-check" /> Kaydet ve Yeniden Onaya Gönder</button>
+        <a class="btn btn-link" asp-action="Details" asp-route-id="@Model.Id">Vazgeç</a>
     </div>
-</div>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

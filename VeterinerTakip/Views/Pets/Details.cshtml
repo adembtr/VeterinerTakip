@@ -2,145 +2,134 @@
 @{
     var pet = Model.Pet;
     ViewData["Title"] = pet.Name;
+    ViewData["Crumbs"] = new[] { new Crumb("Evcil Hayvanlar", Url.Action("Index")) };
     var appointments = pet.Appointments.OrderByDescending(a => a.StartTime).ToList();
     var notes = appointments.Where(a => a.ExaminationNote != null).ToList();
+    ViewData["HideBookButton"] = Model.CanBook;
 }
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a asp-action="Index">Evcil Hayvanlar</a></li>
-        <li class="breadcrumb-item active" aria-current="page">@pet.Name</li>
-    </ol>
-</nav>
+@section PageActions {
+    @if (Model.CanBook)
+    {
+        <a class="btn btn-primary" asp-controller="Appointments" asp-action="Create" asp-route-petId="@pet.Id"><vt-icon name="calendar-plus" /> Randevu Al</a>
+    }
+    @if (Model.CanEdit)
+    {
+        <a class="btn btn-soft" asp-action="Edit" asp-route-id="@pet.Id"><vt-icon name="pencil" /> Düzenle</a>
+        <form asp-action="Delete" asp-route-id="@pet.Id" method="post" class="d-inline-flex"
+              data-confirm="@pet.Name kaydını silmek istediğinize emin misiniz? Aşı kayıtları da silinir.">
+            <button type="submit" class="btn btn-outline-danger"><vt-icon name="trash-2" /> Sil</button>
+        </form>
+    }
+}
 
-<div class="card mb-4">
-    <div class="card-body d-flex flex-wrap gap-4 align-items-center">
-        <div class="vt-pet-photo">
-            @if (!string.IsNullOrEmpty(pet.PhotoPath))
+<section class="vt-panel mb-4">
+    <div class="vt-profile">
+        <partial name="_PetAvatar" model="pet" view-data='new ViewDataDictionary(ViewData) { ["Size"] = "vt-avatar-xl" }' />
+        <div class="flex-grow-1">
+            <h2 class="h4 mb-1">@pet.Name</h2>
+            <p class="text-body-secondary mb-3">@pet.Species@(string.IsNullOrEmpty(pet.Breed) ? "" : " · " + pet.Breed)</p>
+            <dl class="vt-facts">
+                <div><dt>Doğum</dt><dd>@pet.BirthDate.ToString("dd.MM.yyyy")</dd></div>
+                <div><dt>Yaş</dt><dd>@DisplayHelpers.Age(pet.BirthDate)</dd></div>
+                <div><dt>Kilo</dt><dd>@pet.WeightKg.ToString("0.##") kg</dd></div>
+                <div><dt>Cinsiyet</dt><dd>@DisplayHelpers.GenderText(pet.Gender)</dd></div>
+                <div><dt>Sahibi</dt><dd>@pet.Owner.FirstName @pet.Owner.LastName</dd></div>
+            </dl>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <section class="vt-panel h-100">
+            <h2 class="vt-panel-title">
+                <vt-icon name="syringe" /> Aşı geçmişi
+                <a class="btn btn-sm btn-soft ms-auto" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@pet.Id"><vt-icon name="plus" /> Aşı Ekle</a>
+            </h2>
+            @if (!Model.Vaccinations.Any())
             {
-                <img src="@pet.PhotoPath" alt="@pet.Name" />
+                <partial name="_EmptyState" model='new EmptyState("syringe", "Aşı kaydı yok.")'
+                         view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
+            }
+            <ul class="vt-timeline">
+                @foreach (var v in Model.Vaccinations)
+                {
+                    <li class="vt-status--@v.Status.ToString().ToLowerInvariant()">
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                            <div class="min-w-0">
+                                <strong>@v.VaccineName</strong>
+                                <partial name="_VaccinationBadge" model="v" />
+                                <span class="vt-cell-sub">
+                                    Yapıldı: @v.DateGiven.ToString("dd.MM.yyyy")
+                                    @if (v.NextDueDate.HasValue)
+                                    {
+                                        <span> · Sonraki doz: @v.NextDueDate.Value.ToString("dd.MM.yyyy")</span>
+                                    }
+                                </span>
+                                @if (!string.IsNullOrEmpty(v.Notes))
+                                {
+                                    <div class="small mt-1">@v.Notes</div>
+                                }
+                            </div>
+                            <div class="vt-actions align-items-start">
+                                <a class="btn btn-sm btn-icon btn-soft" asp-controller="Vaccinations" asp-action="Edit" asp-route-id="@v.Id" title="Düzenle" aria-label="@v.VaccineName kaydını düzenle"><vt-icon name="pencil" /></a>
+                                <form asp-controller="Vaccinations" asp-action="Delete" asp-route-id="@v.Id" method="post"
+                                      data-confirm="@v.VaccineName (@v.DateGiven.ToString("dd.MM.yyyy")) kaydı silinsin mi?">
+                                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Sil" aria-label="@v.VaccineName kaydını sil"><vt-icon name="trash-2" /></button>
+                                </form>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+    <div class="col-xl-7">
+        <section class="vt-panel mb-4">
+            <h2 class="vt-panel-title"><vt-icon name="calendar-days" /> Randevular <span class="vt-count">@appointments.Count</span></h2>
+            @if (!appointments.Any())
+            {
+                <partial name="_EmptyState" model='new EmptyState("calendar-days", "Randevu yok.")'
+                         view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
             }
             else
             {
-                <span>@DisplayHelpers.SpeciesIcon(pet.Species)</span>
-            }
-        </div>
-        <div class="flex-grow-1">
-            <h1 class="h3 mb-1">@pet.Name</h1>
-            <div class="text-muted mb-2">@pet.Species@(string.IsNullOrEmpty(pet.Breed) ? "" : " · " + pet.Breed)</div>
-            <div class="row small g-2">
-                <div class="col-6 col-md-3"><strong>Doğum:</strong> @pet.BirthDate.ToString("dd.MM.yyyy")</div>
-                <div class="col-6 col-md-3"><strong>Yaş:</strong> @DisplayHelpers.Age(pet.BirthDate)</div>
-                <div class="col-6 col-md-3"><strong>Kilo:</strong> @pet.WeightKg.ToString("0.##") kg</div>
-                <div class="col-6 col-md-3"><strong>Cinsiyet:</strong> @DisplayHelpers.GenderText(pet.Gender)</div>
-                <div class="col-12"><strong>Sahibi:</strong> @pet.Owner.FirstName @pet.Owner.LastName</div>
-            </div>
-        </div>
-        <div class="text-end">
-            @if (Model.CanBook)
-            {
-                <a class="btn btn-primary mb-2" asp-controller="Appointments" asp-action="Create" asp-route-petId="@pet.Id">Randevu Al</a><br />
-            }
-            @if (Model.CanEdit)
-            {
-                <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@pet.Id">Düzenle</a>
-                <form asp-action="Delete" asp-route-id="@pet.Id" method="post" class="d-inline"
-                      data-confirm="@pet.Name kaydını silmek istediğinize emin misiniz? Aşı kayıtları da silinir.">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Sil</button>
-                </form>
-            }
-        </div>
-    </div>
-</div>
-
-<div class="row g-4">
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h2 class="h5 mb-0">Aşı Geçmişi</h2>
-                    <a class="btn btn-sm btn-outline-primary" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@pet.Id">+ Aşı Ekle</a>
-                </div>
-                @if (!Model.Vaccinations.Any())
-                {
-                    <p class="text-muted mb-0">Aşı kaydı yok.</p>
-                }
-                <ul class="vt-timeline list-unstyled mb-0">
-                    @foreach (var v in Model.Vaccinations)
-                    {
-                        <li>
-                            <div class="d-flex justify-content-between">
-                                <div>
-                                    <strong>@v.VaccineName</strong>
-                                    <span class="badge @v.StatusCss ms-1">@v.StatusText</span>
-                                    <div class="small text-muted">
-                                        Yapıldı: @v.DateGiven.ToString("dd.MM.yyyy")
-                                        @if (v.NextDueDate.HasValue)
-                                        {
-                                            <span> · Sonraki doz: @v.NextDueDate.Value.ToString("dd.MM.yyyy")</span>
-                                        }
-                                    </div>
-                                    @if (!string.IsNullOrEmpty(v.Notes))
-                                    {
-                                        <div class="small">@v.Notes</div>
-                                    }
-                                </div>
-                                <div class="text-nowrap">
-                                    <a class="btn btn-sm btn-link p-0 me-2" asp-controller="Vaccinations" asp-action="Edit" asp-route-id="@v.Id">Düzenle</a>
-                                    <form asp-controller="Vaccinations" asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
-                                          data-confirm="@v.VaccineName (@v.DateGiven.ToString("dd.MM.yyyy")) kaydı silinsin mi?">
-                                        <button type="submit" class="btn btn-sm btn-link text-danger p-0">Sil</button>
-                                    </form>
-                                </div>
-                            </div>
-                        </li>
-                    }
-                </ul>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card mb-4">
-            <div class="card-body">
-                <h2 class="h5">Randevular</h2>
-                @if (!appointments.Any())
-                {
-                    <p class="text-muted mb-0">Randevu yok.</p>
-                }
-                else
-                {
-                    <table class="table table-sm align-middle mb-0">
-                        @foreach (var a in appointments)
-                        {
-                            <tr>
-                                <td class="text-nowrap">@a.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
-                                <td>@a.Service.Name<br /><small class="text-muted">@a.Veterinarian.FullName</small></td>
-                                <td><span class="badge @DisplayHelpers.StatusCss(a.Status)">@DisplayHelpers.StatusText(a.Status)</span></td>
-                                <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">Detay</a></td>
-                            </tr>
-                        }
+                <div class="vt-table-wrap shadow-none">
+                    <table class="table table-hover vt-table">
+                        <thead><tr><th>Tarih</th><th>Hizmet / Hekim</th><th>Durum</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var a in appointments)
+                            {
+                                <tr>
+                                    <td class="vt-td-main text-nowrap"><span class="vt-cell-title">@a.StartTime.ToString("dd.MM.yyyy")</span><span class="vt-cell-sub">@a.StartTime.ToString("HH:mm")</span></td>
+                                    <td data-label="Hizmet">@a.Service.Name<span class="vt-cell-sub">@a.Veterinarian.FullName</span></td>
+                                    <td data-label="Durum"><partial name="_StatusBadge" model="a.Status" /></td>
+                                    <td class="text-end vt-td-actions"><div class="vt-actions"><a class="btn btn-sm btn-soft" asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">Detay</a></div></td>
+                                </tr>
+                            }
+                        </tbody>
                     </table>
-                }
-            </div>
-        </div>
-        <div class="card">
-            <div class="card-body">
-                <h2 class="h5">Muayene Notları</h2>
-                @if (!notes.Any())
-                {
-                    <p class="text-muted mb-0">Muayene notu yok.</p>
-                }
-                @foreach (var a in notes)
-                {
-                    var n = a.ExaminationNote!;
-                    <div class="border-start border-3 border-success ps-3 mb-3">
-                        <div class="small text-muted">@a.StartTime.ToString("dd.MM.yyyy") · @a.Veterinarian.FullName · @a.Service.Name</div>
-                        <div><strong>Teşhis:</strong> @n.Diagnosis</div>
-                        @if (!string.IsNullOrEmpty(n.Treatment)) { <div><strong>Tedavi:</strong> @n.Treatment</div> }
-                        @if (!string.IsNullOrEmpty(n.Notes)) { <div class="small">@n.Notes</div> }
-                        @if (n.MeasuredWeightKg.HasValue) { <div class="small">Ölçülen kilo: @n.MeasuredWeightKg.Value.ToString("0.##") kg</div> }
-                    </div>
-                }
-            </div>
-        </div>
+                </div>
+            }
+        </section>
+        <section class="vt-panel">
+            <h2 class="vt-panel-title"><vt-icon name="notebook-pen" /> Muayene notları <span class="vt-count">@notes.Count</span></h2>
+            @if (!notes.Any())
+            {
+                <partial name="_EmptyState" model='new EmptyState("file-text", "Muayene notu yok.")'
+                         view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
+            }
+            @foreach (var a in notes)
+            {
+                var n = a.ExaminationNote!;
+                <div class="vt-note">
+                    <div class="small text-body-secondary mb-1">@a.StartTime.ToString("dd.MM.yyyy") · @a.Veterinarian.FullName · @a.Service.Name</div>
+                    <div><strong>Teşhis:</strong> @n.Diagnosis</div>
+                    @if (!string.IsNullOrEmpty(n.Treatment)) { <div><strong>Tedavi:</strong> @n.Treatment</div> }
+                    @if (!string.IsNullOrEmpty(n.Notes)) { <div class="small">@n.Notes</div> }
+                    @if (n.MeasuredWeightKg.HasValue) { <div class="small">Ölçülen kilo: @n.MeasuredWeightKg.Value.ToString("0.##") kg</div> }
+                </div>
+            }
+        </section>
     </div>
 </div>

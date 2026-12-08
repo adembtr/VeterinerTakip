@@ -1,83 +1,84 @@
 @model ApiTokensViewModel
-<div class="card mt-4" id="api-anahtarlari">
-    <div class="card-body p-4">
-        <h2 class="h4">API / MCP anahtarlarım</h2>
-        <p class="text-muted small mb-3">
-            Bu anahtarlarla REST API'ye (<code>/api/...</code>) ve MCP sunucusuna (<code>/mcp</code>) kendi hesabınız adına,
-            kendi yetkilerinizle erişebilirsiniz. İsteklerde <code>Authorization: Bearer &lt;anahtar&gt;</code> başlığını kullanın.
-            Anahtar sadece oluşturulduğu anda bir kez gösterilir; sistemde yalnızca özeti (SHA-256) saklanır.
-        </p>
+<section class="vt-panel" id="api-anahtarlari">
+    <h2 class="vt-panel-title"><vt-icon name="key-round" /> API / MCP anahtarlarım <span class="vt-count">@Model.Tokens.Count(t => t.IsActive)</span></h2>
+    <p class="text-body-secondary small mb-3">
+        Bu anahtarlarla REST API'ye (<code>/api/...</code>) ve MCP sunucusuna (<code>/mcp</code>) kendi hesabınız adına,
+        kendi yetkilerinizle erişebilirsiniz. İsteklerde <code>Authorization: Bearer &lt;anahtar&gt;</code> başlığını kullanın.
+        Anahtar sadece oluşturulduğu anda bir kez gösterilir; sistemde yalnızca özeti (SHA-256) saklanır.
+    </p>
 
-        @if (Model.CreatedPlainText != null)
-        {
-            <div class="alert alert-warning" role="alert">
-                <strong>"@Model.CreatedName"</strong> anahtarı oluşturuldu. Şimdi kopyalayın, <strong>bir daha gösterilmeyecek</strong>:
-                <div class="input-group mt-2">
-                    <input type="text" class="form-control font-monospace" id="new-api-token" value="@Model.CreatedPlainText" readonly />
-                    <button type="button" class="btn btn-outline-dark" id="copy-api-token">Kopyala</button>
-                </div>
+    @if (Model.CreatedPlainText != null)
+    {
+        <div class="alert alert-warning" role="alert">
+            <strong>"@Model.CreatedName"</strong> anahtarı oluşturuldu. Şimdi kopyalayın, <strong>bir daha gösterilmeyecek</strong>:
+            <div class="input-group mt-2">
+                <input type="text" class="form-control font-monospace" id="new-api-token" value="@Model.CreatedPlainText" readonly />
+                <button type="button" class="btn btn-outline-dark" id="copy-api-token">Kopyala</button>
             </div>
-        }
+        </div>
+    }
 
-        <form asp-action="CreateApiToken" method="post" class="row g-2 align-items-start mb-3" novalidate>
-            <div class="col-sm-8">
-                <label asp-for="NewToken.Name" class="visually-hidden"></label>
-                <input asp-for="NewToken.Name" class="form-control" placeholder="Anahtar adı (ör. Claude Desktop, Postman)" />
-                <span asp-validation-for="NewToken.Name" class="text-danger small"></span>
-            </div>
-            <div class="col-sm-4">
-                <button type="submit" class="btn btn-success w-100">Yeni anahtar oluştur</button>
-            </div>
-        </form>
+    <form asp-action="CreateApiToken" method="post" class="row g-2 align-items-start mb-3" novalidate>
+        <div class="col-sm-8">
+            <label asp-for="NewToken.Name" class="visually-hidden"></label>
+            <input asp-for="NewToken.Name" class="form-control" placeholder="Anahtar adı (ör. Claude Desktop, Postman)" />
+            <span asp-validation-for="NewToken.Name" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-4 d-grid">
+            <button type="submit" class="btn btn-plum"><vt-icon name="plus" /> Yeni anahtar oluştur</button>
+        </div>
+    </form>
 
-        @if (Model.Tokens.Count == 0)
-        {
-            <p class="text-muted mb-0">Henüz anahtarınız yok.</p>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th>Ad</th>
-                            <th>Oluşturulma</th>
-                            <th>Son kullanım</th>
-                            <th>Durum</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var token in Model.Tokens)
-                        {
-                            <tr class="@(token.IsActive ? "" : "text-muted")">
-                                <td>@token.Name</td>
-                                <td>@token.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
-                                <td>@(token.LastUsedAt?.ToString("dd.MM.yyyy HH:mm") ?? "Hiç kullanılmadı")</td>
-                                <td>
-                                    @if (token.IsActive)
-                                    {
-                                        <span class="badge bg-success">Aktif</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary">İptal (@token.RevokedAt!.Value.ToString("dd.MM.yyyy HH:mm"))</span>
-                                    }
-                                </td>
-                                <td class="text-end">
-                                    @if (token.IsActive)
-                                    {
-                                        <form asp-action="RevokeApiToken" asp-route-id="@token.Id" method="post" class="d-inline"
+    @if (Model.Tokens.Count == 0)
+    {
+        <partial name="_EmptyState" model='new EmptyState("key-round", "Henüz anahtarınız yok.", "Bir ad yazıp yeni anahtar oluşturabilirsiniz.")'
+                 view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
+    }
+    else
+    {
+        <div class="vt-table-wrap shadow-none">
+            <table class="table vt-table">
+                <thead>
+                    <tr>
+                        <th>Ad</th>
+                        <th>Oluşturulma</th>
+                        <th>Son kullanım</th>
+                        <th>Durum</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var token in Model.Tokens)
+                    {
+                        <tr class="@(token.IsActive ? "" : "vt-row-muted")">
+                            <td class="vt-td-main"><span class="vt-cell-main"><span class="vt-avatar vt-avatar-sm vt-avatar-sq vt-tone-2"><vt-icon name="key-round" /></span><span class="vt-cell-title">@token.Name</span></span></td>
+                            <td data-label="Oluşturulma" class="text-nowrap">@token.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td data-label="Son kullanım" class="text-nowrap">@(token.LastUsedAt?.ToString("dd.MM.yyyy HH:mm") ?? "Hiç kullanılmadı")</td>
+                            <td data-label="Durum">
+                                @if (token.IsActive)
+                                {
+                                    <span class="vt-status vt-status--active">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="vt-status vt-status--passive">İptal (@token.RevokedAt!.Value.ToString("dd.MM.yyyy HH:mm"))</span>
+                                }
+                            </td>
+                            <td class="text-end vt-td-actions">
+                                @if (token.IsActive)
+                                {
+                                    <div class="vt-actions">
+                                        <form asp-action="RevokeApiToken" asp-route-id="@token.Id" method="post"
                                               onsubmit="return confirm('Bu anahtar iptal edilsin mi? Onu kullanan uygulamalar artık erişemez.');">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">İptal et</button>
                                         </form>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </div>
-</div>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

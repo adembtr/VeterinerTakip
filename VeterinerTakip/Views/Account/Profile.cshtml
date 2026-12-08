@@ -1,65 +1,95 @@
 @model ProfileViewModel
 @{
     ViewData["Title"] = "Profilim";
+    ViewData["Subtitle"] = $"Rol: {Model.RoleName} · Kayıt: {Model.CreatedAt:dd.MM.yyyy}";
 }
 <div class="row justify-content-center">
-    <div class="col-lg-8">
-        <div class="card">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <h1 class="h3 mb-0">Profilim</h1>
-                    <div class="text-end small text-muted">
-                        Rol: <strong>@Model.RoleName</strong><br />
-                        Kayıt: @Model.CreatedAt.ToString("dd.MM.yyyy")
+    <div class="col-xxl-10">
+        <form asp-action="Profile" method="post" novalidate class="vt-form mb-4">
+            <div class="vt-form-section">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <div class="row g-3">
+                    <div class="col-lg-4">
+                        <div class="vt-form-section-head">
+                            <span class="vt-form-section-icon"><vt-icon name="user-round" /></span>
+                            <div><h2>Kişisel bilgiler</h2><p>Adınız ve iletişim bilgileriniz; e-posta aynı zamanda giriş adınızdır.</p></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-8">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="FirstName" class="form-control" placeholder="Ad" />
+                                    <label asp-for="FirstName"></label>
+                                </div>
+                                <span asp-validation-for="FirstName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="LastName" class="form-control" placeholder="Soyad" />
+                                    <label asp-for="LastName"></label>
+                                </div>
+                                <span asp-validation-for="LastName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="Email" class="form-control" placeholder="ad@ornek.com" />
+                                    <label asp-for="Email"></label>
+                                </div>
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="PhoneNumber" class="form-control" placeholder="05xx xxx xx xx" />
+                                    <label asp-for="PhoneNumber"></label>
+                                </div>
+                                <div class="form-text">ör. 05xx xxx xx xx</div>
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <form asp-action="Profile" method="post" novalidate>
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-                    <div class="row">
-                        <div class="col-sm-6 mb-3">
-                            <label asp-for="FirstName" class="form-label"></label>
-                            <input asp-for="FirstName" class="form-control" />
-                            <span asp-validation-for="FirstName" class="text-danger small"></span>
-                        </div>
-                        <div class="col-sm-6 mb-3">
-                            <label asp-for="LastName" class="form-label"></label>
-                            <input asp-for="LastName" class="form-control" />
-                            <span asp-validation-for="LastName" class="text-danger small"></span>
-                        </div>
-                        <div class="col-sm-6 mb-3">
-                            <label asp-for="Email" class="form-label"></label>
-                            <input asp-for="Email" class="form-control" />
-                            <span asp-validation-for="Email" class="text-danger small"></span>
-                        </div>
-                        <div class="col-sm-6 mb-3">
-                            <label asp-for="PhoneNumber" class="form-label"></label>
-                            <input asp-for="PhoneNumber" class="form-control" placeholder="05xx xxx xx xx" />
-                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <h2 class="h5 mt-3">Şifre Değiştir <small class="text-muted fw-normal">(isteğe bağlı)</small></h2>
-                    <div class="row">
-                        <div class="col-sm-4 mb-3">
-                            <label asp-for="CurrentPassword" class="form-label"></label>
-                            <input asp-for="CurrentPassword" class="form-control" autocomplete="current-password" />
-                            <span asp-validation-for="CurrentPassword" class="text-danger small"></span>
-                        </div>
-                        <div class="col-sm-4 mb-3">
-                            <label asp-for="NewPassword" class="form-label"></label>
-                            <input asp-for="NewPassword" class="form-control" autocomplete="new-password" />
-                            <span asp-validation-for="NewPassword" class="text-danger small"></span>
-                        </div>
-                        <div class="col-sm-4 mb-3">
-                            <label asp-for="ConfirmNewPassword" class="form-label"></label>
-                            <input asp-for="ConfirmNewPassword" class="form-control" autocomplete="new-password" />
-                            <span asp-validation-for="ConfirmNewPassword" class="text-danger small"></span>
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Kaydet</button>
-                </form>
             </div>
-        </div>
+            <div class="vt-form-section">
+                <div class="row g-3">
+                    <div class="col-lg-4">
+                        <div class="vt-form-section-head">
+                            <span class="vt-form-section-icon"><vt-icon name="key-round" /></span>
+                            <div><h2>Şifre değiştir</h2><p>İsteğe bağlı. Değiştirmek istemiyorsanız boş bırakın.</p></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-8">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="CurrentPassword" class="form-control" autocomplete="current-password" placeholder="Mevcut şifre" />
+                                    <label asp-for="CurrentPassword"></label>
+                                </div>
+                                <span asp-validation-for="CurrentPassword" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6 d-none d-md-block"></div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="NewPassword" class="form-control" autocomplete="new-password" placeholder="Yeni şifre" />
+                                    <label asp-for="NewPassword"></label>
+                                </div>
+                                <span asp-validation-for="NewPassword" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="ConfirmNewPassword" class="form-control" autocomplete="new-password" placeholder="Yeni şifre tekrar" />
+                                    <label asp-for="ConfirmNewPassword"></label>
+                                </div>
+                                <span asp-validation-for="ConfirmNewPassword" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="vt-form-actions">
+                <button type="submit" class="btn btn-primary"><vt-icon name="check" /> Kaydet</button>
+            </div>
+        </form>
 
         <partial name="_ApiTokens" model="Model.ApiTokens" />
     </div>

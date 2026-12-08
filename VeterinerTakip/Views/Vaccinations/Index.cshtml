@@ -1,34 +1,37 @@
 @model VaccinationScheduleViewModel
 @{
     ViewData["Title"] = "Aşı Takvimim";
+    ViewData["Subtitle"] = "Evcil hayvanlarınızın aşı geçmişi ve sonraki doz tarihleri.";
 }
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h1 class="h3 mb-0">Aşı Takvimim</h1>
-    <div class="btn-group">
-        <a class="btn btn-sm @(Model.OnlyActionable ? "btn-outline-primary" : "btn-primary")" asp-action="Index">Tümü</a>
-        <a class="btn btn-sm @(Model.OnlyActionable ? "btn-primary" : "btn-outline-primary")" asp-action="Index" asp-route-onlyActionable="true">Geciken ve Yaklaşanlar</a>
-    </div>
+<ul class="vt-tabs" aria-label="Aşı filtresi">
+    <li><a class="@(Model.OnlyActionable ? "" : "active")" aria-current="@(Model.OnlyActionable ? null : "page")" asp-action="Index">Tümü</a></li>
+    <li>
+        <a class="@(Model.OnlyActionable ? "active" : "")" aria-current="@(Model.OnlyActionable ? "page" : null)" asp-action="Index" asp-route-onlyActionable="true">
+            <span class="vt-dot vt-status--gecikti"></span> Geciken ve Yaklaşanlar
+        </a>
+    </li>
+</ul>
+<div class="d-flex flex-wrap gap-2 align-items-center small text-body-secondary mb-3">
+    <span class="vt-status vt-status--gecikti">Gecikti</span> sonraki doz tarihi geçti
+    <span class="vt-status vt-status--yaklasiyor">Yaklaşıyor</span> 30 gün veya daha az kaldı
+    <span class="vt-status vt-status--planlandi">Planlandı</span>
+    <span class="vt-status vt-status--tekdoz">Tek doz</span>
+    <span class="vt-status vt-status--yenilendi">Yenilendi</span> aynı aşı daha sonra tekrar yapıldı
 </div>
-<p class="text-muted small">
-    Durumlar: <span class="badge bg-danger">Gecikti</span> sonraki doz tarihi geçti ·
-    <span class="badge bg-warning text-dark">Yaklaşıyor</span> 30 gün veya daha az kaldı ·
-    <span class="badge bg-info text-dark">Planlandı</span> ·
-    <span class="badge bg-secondary">Tek doz</span> ·
-    <span class="badge bg-success">Yenilendi</span> aynı aşı daha sonra tekrar yapıldı
-</p>
 
 @if (!Model.Items.Any())
 {
-    <div class="alert alert-info">Gösterilecek aşı kaydı yok.</div>
+    <partial name="_EmptyState" model='new EmptyState("syringe", "Gösterilecek aşı kaydı yok.",
+        "Aşı kayıtları evcil hayvanınızın sayfasından eklenir.", null, null)' />
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-hover align-middle bg-white">
+    <div class="vt-table-wrap">
+        <table class="table table-hover vt-table">
             <thead>
                 <tr>
-                    <th>Evcil Hayvan</th>
                     <th>Aşı</th>
+                    <th>Evcil Hayvan</th>
                     <th>Yapıldığı Tarih</th>
                     <th>Sonraki Doz</th>
                     <th>Durum</th>
@@ -38,28 +41,35 @@ else
                 @foreach (var v in Model.Items)
                 {
                     <tr>
-                        <td><a asp-controller="Pets" asp-action="Details" asp-route-id="@v.PetId">@v.PetName</a></td>
-                        <td>@v.VaccineName</td>
-                        <td>@v.DateGiven.ToString("dd.MM.yyyy")</td>
-                        <td>
+                        <td class="vt-td-main">
+                            <span class="vt-cell-main">
+                                <span class="vt-avatar vt-avatar-sm vt-avatar-sq vt-tone-@DisplayHelpers.AvatarTone(v.PetName)"><vt-icon name="syringe" /></span>
+                                <span class="vt-cell-title">@v.VaccineName</span>
+                            </span>
+                        </td>
+                        <td data-label="Evcil hayvan"><a asp-controller="Pets" asp-action="Details" asp-route-id="@v.PetId">@v.PetName</a></td>
+                        <td data-label="Yapıldı" class="text-nowrap">@v.DateGiven.ToString("dd.MM.yyyy")</td>
+                        <td data-label="Sonraki doz" class="text-nowrap">
                             @if (v.NextDueDate.HasValue)
                             {
-                                @v.NextDueDate.Value.ToString("dd.MM.yyyy")
-                                @if (v.Status is VaccinationStatus.Gecikti)
-                                {
-                                    <small class="text-danger d-block">@(-v.DaysUntilDue!.Value) gün gecikti</small>
-                                }
-                                else if (v.Status is VaccinationStatus.Yaklasiyor or VaccinationStatus.Planlandi)
-                                {
-                                    <small class="text-muted d-block">@(v.DaysUntilDue == 0 ? "bugün" : v.DaysUntilDue + " gün kaldı")</small>
-                                }
+                                <span>
+                                    @v.NextDueDate.Value.ToString("dd.MM.yyyy")
+                                    @if (v.Status is VaccinationStatus.Gecikti)
+                                    {
+                                        <small class="text-danger d-block">@(-v.DaysUntilDue!.Value) gün gecikti</small>
+                                    }
+                                    else if (v.Status is VaccinationStatus.Yaklasiyor or VaccinationStatus.Planlandi)
+                                    {
+                                        <small class="text-body-secondary d-block">@(v.DaysUntilDue == 0 ? "bugün" : v.DaysUntilDue + " gün kaldı")</small>
+                                    }
+                                </span>
                             }
                             else
                             {
-                                <span class="text-muted">-</span>
+                                <span class="text-body-secondary">-</span>
                             }
                         </td>
-                        <td><span class="badge @v.StatusCss">@v.StatusText</span></td>
+                        <td data-label="Durum"><partial name="_VaccinationBadge" model="v" /></td>
                     </tr>
                 }
             </tbody>

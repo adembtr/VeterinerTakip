@@ -1,67 +1,110 @@
 @model PetFormViewModel
-<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+@* Evcil hayvan formu (bölümlü). Form etiketi, gönder düğmesi Create / Edit sayfalarındadır. *@
 <input type="hidden" asp-for="Id" />
-@if (Model.Id == 0 && Model.Owners.Any())
-{
-    @* Sadece admin: hayvanı bir üye adına ekler *@
-    <div class="mb-3">
-        <label asp-for="OwnerId" class="form-label"></label>
-        <select asp-for="OwnerId" asp-items="Model.Owners" class="form-select">
-            <option value="">-- Kendi adıma --</option>
-        </select>
-        <span asp-validation-for="OwnerId" class="text-danger small"></span>
-    </div>
-}
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label asp-for="Name" class="form-label"></label>
-        <input asp-for="Name" class="form-control" />
-        <span asp-validation-for="Name" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="Species" class="form-label"></label>
-        <input asp-for="Species" class="form-control" list="species-list" placeholder="ör. Kedi" />
-        <datalist id="species-list">
-            @foreach (var s in PetFormViewModel.SpeciesSuggestions)
-            {
-                <option value="@s"></option>
-            }
-        </datalist>
-        <span asp-validation-for="Species" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="Breed" class="form-label"></label>
-        <input asp-for="Breed" class="form-control" />
-        <span asp-validation-for="Breed" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="Gender" class="form-label"></label>
-        <select asp-for="Gender" asp-items="Html.GetEnumSelectList<PetGender>()" class="form-select"></select>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="BirthDate" class="form-label"></label>
-        <input asp-for="BirthDate" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
-        <span asp-validation-for="BirthDate" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="WeightKg" class="form-label"></label>
-        <input asp-for="WeightKg" class="form-control" placeholder="ör. 4.25" />
-        <span asp-validation-for="WeightKg" class="text-danger small"></span>
-    </div>
-</div>
-<div class="mb-3">
-    <label asp-for="Photo" class="form-label"></label>
-    @if (!string.IsNullOrEmpty(Model.ExistingPhotoPath))
-    {
-        <div class="d-flex align-items-center gap-3 mb-2">
-            <div class="vt-pet-thumb"><img src="@Model.ExistingPhotoPath" alt="Mevcut fotoğraf" /></div>
-            <div class="form-check">
-                <input asp-for="RemovePhoto" class="form-check-input" />
-                <label asp-for="RemovePhoto" class="form-check-label"></label>
+<div class="vt-form-section">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("paw-print", "Temel bilgiler", "Adı, türü ve cinsi. Tür için öneri listesinden seçebilir veya kendiniz yazabilirsiniz.")' />
+        </div>
+        <div class="col-lg-8">
+            <div class="row g-3">
+                @if (Model.Id == 0 && Model.Owners.Any())
+                {
+                    @* Sadece admin: hayvanı bir üye adına ekler *@
+                    <div class="col-12">
+                        <div class="form-floating">
+                            <select asp-for="OwnerId" asp-items="Model.Owners" class="form-select">
+                                <option value="">-- Kendi adıma --</option>
+                            </select>
+                            <label asp-for="OwnerId"></label>
+                        </div>
+                        <span asp-validation-for="OwnerId" class="text-danger small"></span>
+                    </div>
+                }
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Name" class="form-control" placeholder="Ad" />
+                        <label asp-for="Name"></label>
+                    </div>
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Species" class="form-control" list="species-list" placeholder="ör. Kedi" />
+                        <label asp-for="Species"></label>
+                    </div>
+                    <datalist id="species-list">
+                        @foreach (var s in PetFormViewModel.SpeciesSuggestions)
+                        {
+                            <option value="@s"></option>
+                        }
+                    </datalist>
+                    <span asp-validation-for="Species" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Breed" class="form-control" placeholder="Cins" />
+                        <label asp-for="Breed"></label>
+                    </div>
+                    <span asp-validation-for="Breed" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <select asp-for="Gender" asp-items="Html.GetEnumSelectList<PetGender>()" class="form-select"></select>
+                        <label asp-for="Gender"></label>
+                    </div>
+                </div>
             </div>
         </div>
-    }
-    <input asp-for="Photo" type="file" class="form-control" />
-    <div class="form-text">İsteğe bağlı. JPG, PNG veya WEBP, en fazla 2 MB. Yeni fotoğraf seçerseniz eskisinin yerine geçer.</div>
-    <span asp-validation-for="Photo" class="text-danger small"></span>
+    </div>
+</div>
+<div class="vt-form-section">
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("heart-pulse", "Sağlık bilgileri", "Doğum tarihi yaş ve aşı kontrolleri için, kilo muayenelerde güncellenir.")' />
+        </div>
+        <div class="col-lg-8">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="BirthDate" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" placeholder="gg.aa.yyyy" />
+                        <label asp-for="BirthDate"></label>
+                    </div>
+                    <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="WeightKg" class="form-control" placeholder="ör. 4.25" />
+                        <label asp-for="WeightKg"></label>
+                    </div>
+                    <div class="form-text">ör. 4.25</div>
+                    <span asp-validation-for="WeightKg" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="vt-form-section">
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("camera", "Fotoğraf", "İsteğe bağlı. JPG, PNG veya WEBP, en fazla 2 MB.")' />
+        </div>
+        <div class="col-lg-8">
+            <label asp-for="Photo" class="form-label"></label>
+            @if (!string.IsNullOrEmpty(Model.ExistingPhotoPath))
+            {
+                <div class="d-flex align-items-center gap-3 mb-2">
+                    <span class="vt-avatar vt-avatar-lg"><img src="@Model.ExistingPhotoPath" alt="Mevcut fotoğraf" /></span>
+                    <div class="form-check">
+                        <input asp-for="RemovePhoto" class="form-check-input" />
+                        <label asp-for="RemovePhoto" class="form-check-label"></label>
+                    </div>
+                </div>
+            }
+            <input asp-for="Photo" type="file" class="form-control" />
+            <div class="form-text">Yeni fotoğraf seçerseniz eskisinin yerine geçer.</div>
+            <span asp-validation-for="Photo" class="text-danger small"></span>
+        </div>
+    </div>
 </div>

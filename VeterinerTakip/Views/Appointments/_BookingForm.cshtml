@@ -1,59 +1,109 @@
 @model BookingFormViewModel
-@* Randevu alma ve değiştirme formu. Klinik -> hizmet -> hekim listeleri ve boş saatler jQuery ile (wwwroot/js/booking.js) yüklenir. *@
-<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+@* Randevu alma ve değiştirme formu (bölümlü). Klinik -> hizmet -> hekim listeleri ve boş saatler jQuery ile (wwwroot/js/booking.js) yüklenir. *@
 <input type="hidden" asp-for="Id" />
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label asp-for="PetId" class="form-label"></label>
-        <select asp-for="PetId" asp-items="Model.Pets" class="form-select" id="bk-pet">
-            <option value="0">-- Evcil hayvan seçiniz --</option>
-        </select>
-        <span asp-validation-for="PetId" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="ClinicId" class="form-label"></label>
-        <select asp-for="ClinicId" asp-items="Model.Clinics" class="form-select" id="bk-clinic">
-            <option value="0">-- Klinik seçiniz --</option>
-        </select>
-        <span asp-validation-for="ClinicId" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="ServiceId" class="form-label"></label>
-        <select asp-for="ServiceId" asp-items="Model.Services" class="form-select" id="bk-service">
-            <option value="0">-- Önce klinik seçiniz --</option>
-        </select>
-        <span asp-validation-for="ServiceId" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="VeterinarianId" class="form-label"></label>
-        <select asp-for="VeterinarianId" asp-items="Model.Vets" class="form-select" id="bk-vet">
-            <option value="0">-- Hekim seçiniz (veya aşağıdan saat seçin) --</option>
-        </select>
-        <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="Date" class="form-label"></label>
-        <input asp-for="Date" type="date" class="form-control" id="bk-date" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
-        <span asp-validation-for="Date" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="Time" class="form-label"></label>
-        <input asp-for="Time" type="time" step="900" class="form-control" id="bk-time"
-               data-msg-step="Randevu saati 15 dakikalık aralıklarla seçilmelidir (ör. 10:00, 10:15, 10:30)." />
-        <div class="form-text">Aşağıdaki boş saatlerden birine tıklayabilir veya saati kendiniz yazabilirsiniz.</div>
-        <span asp-validation-for="Time" class="text-danger small"></span>
+<div class="vt-form-section">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("paw-print", "Kim ve nerede?", "Evcil hayvanınızı ve kliniği seçin; hizmet listesi kliniğe göre yüklenir.")' />
+        </div>
+        <div class="col-lg-8">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <select asp-for="PetId" asp-items="Model.Pets" class="form-select" id="bk-pet">
+                            <option value="0">-- Evcil hayvan seçiniz --</option>
+                        </select>
+                        <label for="bk-pet">@Html.DisplayNameFor(m => m.PetId)</label>
+                    </div>
+                    <span asp-validation-for="PetId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <select asp-for="ClinicId" asp-items="Model.Clinics" class="form-select" id="bk-clinic">
+                            <option value="0">-- Klinik seçiniz --</option>
+                        </select>
+                        <label for="bk-clinic">@Html.DisplayNameFor(m => m.ClinicId)</label>
+                    </div>
+                    <span asp-validation-for="ClinicId" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
-
-<div class="card bg-light mb-3">
-    <div class="card-body">
-        <h2 class="h6 mb-2">Boş Saatler</h2>
-        <div id="bk-slots" class="small text-muted">Hizmet ve tarih seçince hekimlerin boş saatleri burada listelenir.</div>
+<div class="vt-form-section">
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("stethoscope", "Hizmet ve hekim", "Hekimi boş bırakıp aşağıdaki boş saatlerden birini seçebilirsiniz.")' />
+        </div>
+        <div class="col-lg-8">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <select asp-for="ServiceId" asp-items="Model.Services" class="form-select" id="bk-service">
+                            <option value="0">-- Önce klinik seçiniz --</option>
+                        </select>
+                        <label for="bk-service">@Html.DisplayNameFor(m => m.ServiceId)</label>
+                    </div>
+                    <span asp-validation-for="ServiceId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <select asp-for="VeterinarianId" asp-items="Model.Vets" class="form-select" id="bk-vet">
+                            <option value="0">-- Hekim seçiniz (veya aşağıdan saat seçin) --</option>
+                        </select>
+                        <label for="bk-vet">@Html.DisplayNameFor(m => m.VeterinarianId)</label>
+                    </div>
+                    <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
-
-<div class="mb-3">
-    <label asp-for="OwnerNote" class="form-label"></label>
-    <textarea asp-for="OwnerNote" class="form-control" rows="2" placeholder="ör. Son günlerde iştahı azaldı."></textarea>
-    <span asp-validation-for="OwnerNote" class="text-danger small"></span>
+<div class="vt-form-section">
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("calendar-clock", "Tarih ve saat", "Saat 15 dakikalık aralıklarla seçilir. Boş saatlerden birine tıklayabilir veya saati kendiniz yazabilirsiniz.")' />
+        </div>
+        <div class="col-lg-8">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Date" type="date" class="form-control" id="bk-date" min="@DateTime.Today.ToString("yyyy-MM-dd")" placeholder="gg.aa.yyyy" />
+                        <label for="bk-date">@Html.DisplayNameFor(m => m.Date)</label>
+                    </div>
+                    <span asp-validation-for="Date" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Time" type="time" step="900" class="form-control" id="bk-time" placeholder="10:00"
+                               data-msg-step="Randevu saati 15 dakikalık aralıklarla seçilmelidir (ör. 10:00, 10:15, 10:30)." />
+                        <label for="bk-time">@Html.DisplayNameFor(m => m.Time)</label>
+                    </div>
+                    <span asp-validation-for="Time" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <div class="vt-slots-box">
+                        <h3 class="h6 d-flex align-items-center gap-2 mb-2"><vt-icon name="clock" /> Boş saatler</h3>
+                        <div id="bk-slots" class="small text-muted">Hizmet ve tarih seçince hekimlerin boş saatleri burada listelenir.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="vt-form-section">
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("file-text", "Hekime not", "İsteğe bağlı. Hekimin bilmesini istediğiniz kısa bir açıklama.")' />
+        </div>
+        <div class="col-lg-8">
+            <div class="form-floating">
+                <textarea asp-for="OwnerNote" class="form-control" placeholder="ör. Son günlerde iştahı azaldı."></textarea>
+                <label asp-for="OwnerNote"></label>
+            </div>
+            <div class="form-text">ör. Son günlerde iştahı azaldı.</div>
+            <span asp-validation-for="OwnerNote" class="text-danger small"></span>
+        </div>
+    </div>
 </div>

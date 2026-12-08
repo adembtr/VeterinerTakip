@@ -1,58 +1,121 @@
 @model HomeViewModel
+@* Üye ana sayfası: sıradaki randevu, evcil hayvan şeridi, yaklaşan / geciken aşılar *@
+@{
+    var next = Model.UpcomingAppointments.FirstOrDefault();
+    var others = Model.UpcomingAppointments.Skip(1).ToList();
+}
 <div class="row g-4 mb-4">
     <div class="col-lg-7">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h2 class="h5 mb-0">Yaklaşan Randevularım</h2>
-                    <a class="btn btn-sm btn-primary" asp-controller="Appointments" asp-action="Create">+ Randevu Al</a>
+        @if (next != null)
+        {
+            <section class="vt-next" aria-labelledby="next-title">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <span class="vt-next-label"><vt-icon name="calendar-clock" /> Sıradaki randevunuz</span>
+                    <partial name="_StatusBadge" model="next.Status" />
                 </div>
-                @if (!Model.UpcomingAppointments.Any())
-                {
-                    <p class="text-muted mb-0">Yaklaşan randevunuz yok.</p>
-                }
-                else
-                {
-                    <table class="table table-sm align-middle mb-0">
-                        @foreach (var a in Model.UpcomingAppointments)
-                        {
-                            <tr>
-                                <td class="text-nowrap">@a.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
-                                <td>@a.Pet.Name · @a.Service.Name<br /><small class="text-muted">@a.Veterinarian.FullName</small></td>
-                                <td><span class="badge @DisplayHelpers.StatusCss(a.Status)">@DisplayHelpers.StatusText(a.Status)</span></td>
-                                <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">Detay</a></td>
-                            </tr>
-                        }
-                    </table>
-                }
-                <a class="small" asp-controller="Appointments" asp-action="Index">Tüm randevularım →</a>
-            </div>
-        </div>
+                <div class="d-flex gap-3 align-items-center mb-3">
+                    <div class="vt-next-date">
+                        <span class="day">@next.StartTime.ToString("dd")</span>
+                        <span class="mon">@next.StartTime.ToString("MMM")</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="h4 mb-1" id="next-title">@next.Pet.Name · @next.Service.Name</h2>
+                        <div class="vt-meta">
+                            <span><vt-icon name="clock" /> @next.StartTime.ToString("dddd HH:mm")-@next.EndTime.ToString("HH:mm")</span>
+                            <span><vt-icon name="stethoscope" /> @next.Veterinarian.FullName</span>
+                            <span><vt-icon name="map-pin" /> @next.Clinic.Name</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-light" asp-controller="Appointments" asp-action="Details" asp-route-id="@next.Id">Randevu detayı <vt-icon name="arrow-right" /></a>
+                    <a class="btn btn-outline-light" asp-controller="Appointments" asp-action="Index">Tüm randevularım</a>
+                </div>
+            </section>
+        }
+        else
+        {
+            <partial name="_EmptyState" model='new EmptyState("calendar-plus", "Yaklaşan randevunuz yok",
+                "Hizmeti ve hekimi seçin; sistem uygun boş saatleri gösterir.", "Randevu Al", Url.Action("Create", "Appointments"))' />
+        }
     </div>
     <div class="col-lg-5">
-        <div class="card h-100">
-            <div class="card-body">
-                <h2 class="h5">Yaklaşan ve Geciken Aşılar</h2>
-                @if (!Model.DueVaccinations.Any())
-                {
-                    <p class="text-muted mb-0">30 gün içinde yapılması gereken aşı yok. 🎉</p>
-                }
-                <ul class="list-unstyled mb-2">
-                    @foreach (var v in Model.DueVaccinations.Take(6))
+        <section class="vt-panel h-100">
+            <h2 class="vt-panel-title"><vt-icon name="calendar-days" /> Diğer yaklaşan randevular <span class="vt-count">@others.Count</span></h2>
+            @if (!others.Any())
+            {
+                <p class="text-body-secondary small mb-3">Sıradaki randevu dışında planlanmış randevunuz yok.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-3 d-grid gap-2">
+                    @foreach (var a in others)
                     {
-                        <li class="mb-2">
-                            <span class="badge @v.StatusCss">@v.StatusText</span>
-                            <a asp-controller="Pets" asp-action="Details" asp-route-id="@v.PetId">@v.PetName</a> · @v.VaccineName
-                            <small class="text-muted d-block">
-                                @v.NextDueDate?.ToString("dd.MM.yyyy")
-                                @(v.DaysUntilDue < 0 ? $"({-v.DaysUntilDue} gün gecikti)" : $"({v.DaysUntilDue} gün kaldı)")
-                            </small>
+                        <li class="d-flex align-items-center gap-3">
+                            <partial name="_PetAvatar" model="a.Pet" view-data='new ViewDataDictionary(ViewData) { ["Size"] = "vt-avatar-sm" }' />
+                            <div class="flex-grow-1 min-w-0">
+                                <a class="vt-cell-title" asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">@a.Pet.Name · @a.Service.Name</a>
+                                <span class="vt-cell-sub">@a.StartTime.ToString("dd.MM.yyyy HH:mm") · @a.Veterinarian.FullName</span>
+                            </div>
+                            <partial name="_StatusBadge" model="a.Status" />
                         </li>
                     }
                 </ul>
-                <a class="small" asp-controller="Vaccinations" asp-action="Index">Aşı takvimim →</a>
-                <span class="small text-muted ms-2">· @Model.PetCount evcil hayvan · <a asp-controller="Pets" asp-action="Index">Evcil hayvanlarım</a></span>
+            }
+            <a class="vt-link-arrow small" asp-controller="Appointments" asp-action="Index">Randevularım <vt-icon name="arrow-right" /></a>
+        </section>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="vt-panel mb-4">
+            <h2 class="vt-panel-title"><vt-icon name="paw-print" /> Evcil hayvanlarım <span class="vt-count">@Model.PetCount</span></h2>
+            <div class="vt-pet-strip">
+                @foreach (var p in Model.Pets)
+                {
+                    <a asp-controller="Pets" asp-action="Details" asp-route-id="@p.Id" title="@p.Name · @p.Species">
+                        <partial name="_PetAvatar" model="p" />
+                        <span class="text-truncate w-100">@p.Name</span>
+                    </a>
+                }
+                <a class="vt-add" asp-controller="Pets" asp-action="Create">
+                    <span class="vt-avatar"><vt-icon name="plus" class="vt-icon-lg" /></span>
+                    <span>Yeni ekle</span>
+                </a>
             </div>
-        </div>
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="vt-panel">
+            <h2 class="vt-panel-title"><vt-icon name="syringe" /> Yaklaşan ve geciken aşılar <span class="vt-count">@Model.DueVaccinations.Count</span></h2>
+            @if (!Model.DueVaccinations.Any())
+            {
+                <partial name="_EmptyState" model='new EmptyState("circle-check", "Her şey yolunda", "30 gün içinde yapılması gereken aşı yok. 🎉")'
+                         view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
+            }
+            else
+            {
+                <ul class="vt-timeline mb-3">
+                    @foreach (var v in Model.DueVaccinations.Take(6))
+                    {
+                        <li class="vt-status--@v.Status.ToString().ToLowerInvariant()">
+                            <div class="d-flex justify-content-between gap-2">
+                                <div>
+                                    <strong>@v.VaccineName</strong>
+                                    <span class="vt-cell-sub">
+                                        <a asp-controller="Pets" asp-action="Details" asp-route-id="@v.PetId">@v.PetName</a> ·
+                                        @v.NextDueDate?.ToString("dd.MM.yyyy")
+                                        @(v.DaysUntilDue < 0 ? $"({-v.DaysUntilDue} gün gecikti)" : $"({v.DaysUntilDue} gün kaldı)")
+                                    </span>
+                                </div>
+                                <partial name="_VaccinationBadge" model="v" />
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+            <a class="vt-link-arrow small" asp-controller="Vaccinations" asp-action="Index">Aşı takvimim <vt-icon name="arrow-right" /></a>
+        </section>
     </div>
 </div>

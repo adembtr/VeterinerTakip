@@ -2,52 +2,57 @@
 @{
     ViewData["Title"] = "Randevularım";
     var statuses = Enum.GetValues<AppointmentStatus>();
+    var from = Model.From?.ToString("yyyy-MM-dd");
+    var to = Model.To?.ToString("yyyy-MM-dd");
+    var filtered = Model.Status != null || Model.From != null || Model.To != null;
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Randevularım</h1>
-    @if (Model.CanBook)
+@* Durum sekmeleri: tarih filtresi korunur *@
+<ul class="vt-tabs" aria-label="Durum filtresi">
+    <li><a class="@(Model.Status == null ? "active" : "")" aria-current="@(Model.Status == null ? "page" : null)" asp-action="Index" asp-route-from="@from" asp-route-to="@to">Tümü</a></li>
+    @foreach (var s in statuses)
     {
-        <a class="btn btn-primary" asp-action="Create">+ Randevu Al</a>
+        <li>
+            <a class="@(Model.Status == s ? "active" : "")" aria-current="@(Model.Status == s ? "page" : null)"
+               asp-action="Index" asp-route-status="@s" asp-route-from="@from" asp-route-to="@to">
+                <span class="vt-dot vt-status--@DisplayHelpers.StatusKey(s)"></span> @DisplayHelpers.StatusText(s)
+            </a>
+        </li>
     }
-</div>
+</ul>
 
-<form method="get" asp-action="Index" class="row g-2 mb-3 align-items-end">
-    <div class="col-md-3">
-        <label class="form-label small" for="status">Durum</label>
-        <select id="status" name="status" class="form-select">
-            <option value="">Tümü</option>
-            @foreach (var s in statuses)
-            {
-                <option value="@s" selected="@(Model.Status == s)">@DisplayHelpers.StatusText(s)</option>
-            }
-        </select>
+<form method="get" asp-action="Index" class="vt-filter">
+    @if (Model.Status != null)
+    {
+        <input type="hidden" name="status" value="@Model.Status" />
+    }
+    <div>
+        <label class="form-label" for="from">Başlangıç tarihi</label>
+        <input type="date" id="from" name="from" value="@from" class="form-control" />
     </div>
-    <div class="col-md-3">
-        <label class="form-label small" for="from">Başlangıç tarihi</label>
-        <input type="date" id="from" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" />
+    <div>
+        <label class="form-label" for="to">Bitiş tarihi</label>
+        <input type="date" id="to" name="to" value="@to" class="form-control" />
     </div>
-    <div class="col-md-3">
-        <label class="form-label small" for="to">Bitiş tarihi</label>
-        <input type="date" id="to" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" />
-    </div>
-    <div class="col-md-3">
-        <button type="submit" class="btn btn-outline-primary">Filtrele</button>
+    <div class="vt-filter-buttons">
+        <button type="submit" class="btn btn-soft"><vt-icon name="filter" /> Filtrele</button>
         <a class="btn btn-link" asp-action="Index">Temizle</a>
     </div>
 </form>
 
 @if (!Model.Appointments.Any())
 {
-    <div class="alert alert-info">Bu filtreye uygun randevu yok.</div>
+    <partial name="_EmptyState" model='new EmptyState("calendar-days", "Bu filtreye uygun randevu yok.",
+        filtered ? "Filtreleri temizleyip tekrar deneyin." : null,
+        Model.CanBook ? "Randevu Al" : null, Model.CanBook ? Url.Action("Create") : null)' />
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-hover align-middle bg-white">
+    <div class="vt-table-wrap">
+        <table class="table table-hover vt-table">
             <thead>
                 <tr>
-                    <th>Tarih / Saat</th>
                     <th>Evcil Hayvan</th>
+                    <th>Tarih / Saat</th>
                     <th>Hizmet</th>
                     <th>Hekim / Klinik</th>
                     <th class="text-end">Ücret</th>
@@ -58,23 +63,30 @@ else
             <tbody>
                 @foreach (var a in Model.Appointments)
                 {
-                    <tr class="@(a.StartTime < DateTime.Now ? "text-muted" : "")">
-                        <td class="text-nowrap">
-                            @a.StartTime.ToString("dd.MM.yyyy")<br />
-                            <small>@a.StartTime.ToString("HH:mm")-@a.EndTime.ToString("HH:mm")</small>
+                    <tr class="@(a.StartTime < DateTime.Now ? "vt-row-muted" : "")">
+                        <td class="vt-td-main">
+                            <span class="vt-cell-main">
+                                <partial name="_PetAvatar" model="a.Pet" view-data='new ViewDataDictionary(ViewData) { ["Size"] = "vt-avatar-sm" }' />
+                                <span class="min-w-0">
+                                    <span class="vt-cell-title">@a.Pet.Name</span>
+                                    @if (a.Pet.OwnerId != Model.CurrentUserId)
+                                    {
+                                        <span class="vt-cell-sub">@a.Pet.Owner.FirstName @a.Pet.Owner.LastName</span>
+                                    }
+                                </span>
+                            </span>
                         </td>
-                        <td>
-                            @a.Pet.Name
-                            @if (a.Pet.OwnerId != Model.CurrentUserId)
-                            {
-                                <br /><small class="text-muted">@a.Pet.Owner.FirstName @a.Pet.Owner.LastName</small>
-                            }
+                        <td data-label="Tarih" class="text-nowrap">
+                            @a.StartTime.ToString("dd.MM.yyyy")
+                            <span class="vt-cell-sub">@a.StartTime.ToString("HH:mm")-@a.EndTime.ToString("HH:mm")</span>
                         </td>
-                        <td>@a.Service.Name <small class="text-muted">(@a.DurationMinutes dk)</small></td>
-                        <td>@a.Veterinarian.FullName<br /><small class="text-muted">@a.Clinic.Name</small></td>
-                        <td class="text-end text-nowrap">@a.Price.ToString("N2") ₺</td>
-                        <td><span class="badge @DisplayHelpers.StatusCss(a.Status)">@DisplayHelpers.StatusText(a.Status)</span></td>
-                        <td><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@a.Id">Detay</a></td>
+                        <td data-label="Hizmet">@a.Service.Name <span class="vt-cell-sub">@a.DurationMinutes dk</span></td>
+                        <td data-label="Hekim">@a.Veterinarian.FullName<span class="vt-cell-sub">@a.Clinic.Name</span></td>
+                        <td data-label="Ücret" class="text-end text-nowrap">@a.Price.ToString("N2") ₺</td>
+                        <td data-label="Durum"><partial name="_StatusBadge" model="a.Status" /></td>
+                        <td class="text-end vt-td-actions">
+                            <div class="vt-actions"><a class="btn btn-sm btn-soft" asp-action="Details" asp-route-id="@a.Id">Detay <vt-icon name="chevron-right" /></a></div>
+                        </td>
                     </tr>
                 }
             </tbody>

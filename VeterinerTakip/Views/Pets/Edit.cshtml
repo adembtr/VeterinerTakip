@@ -1,21 +1,15 @@
 @model PetFormViewModel
 @{
     ViewData["Title"] = "Evcil Hayvanı Düzenle";
+    ViewData["Crumbs"] = new[] { new Crumb("Evcil Hayvanlar", Url.Action("Index")), new Crumb(string.IsNullOrWhiteSpace(Model.Name) ? "Evcil hayvan" : Model.Name, Url.Action("Details", new { id = Model.Id })) };
 }
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        <div class="card">
-            <div class="card-body p-4">
-                <h1 class="h4 mb-3">Evcil Hayvanı Düzenle</h1>
-                <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" novalidate>
-                    <partial name="_Form" model="Model" />
-                    <button type="submit" class="btn btn-primary">Kaydet</button>
-                    <a class="btn btn-link" asp-action="Details" asp-route-id="@Model.Id">Vazgeç</a>
-                </form>
-            </div>
-        </div>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" novalidate class="vt-form">
+    <partial name="_Form" model="Model" />
+    <div class="vt-form-actions">
+        <button type="submit" class="btn btn-primary"><vt-icon name="check" /> Kaydet</button>
+        <a class="btn btn-link" asp-action="Details" asp-route-id="@Model.Id">Vazgeç</a>
     </div>
-</div>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
