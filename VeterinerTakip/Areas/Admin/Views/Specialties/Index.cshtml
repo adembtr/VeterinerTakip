@@ -2,36 +2,48 @@
 @{
     ViewData["Title"] = "Uzmanlık Alanları";
 }
-<partial name="_AdminNav" />
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Uzmanlık Alanları</h1>
-    <a class="btn btn-primary" asp-action="Create">+ Yeni Uzmanlık Alanı</a>
-</div>
+@section PageActions {
+    <a class="btn btn-primary" asp-action="Create"><vt-icon name="plus" /> Yeni Uzmanlık Alanı</a>
+}
 
-<div class="table-responsive">
-    <table class="table table-hover align-middle bg-white">
-        <thead>
-            <tr>
-                <th>Uzmanlık Alanı</th>
-                <th class="text-center">Hekim Sayısı</th>
-                <th class="text-end">İşlemler</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var s in Model)
-            {
+@if (!Model.Any())
+{
+    <partial name="_EmptyState" model='new EmptyState("award", "Henüz uzmanlık alanı yok.", null, "Yeni Uzmanlık Alanı", Url.Action("Create"))' />
+}
+else
+{
+    <div class="vt-table-wrap">
+        <table class="table table-hover vt-table">
+            <thead>
                 <tr>
-                    <td>@s.Name</td>
-                    <td class="text-center">@s.Veterinarians.Count</td>
-                    <td class="text-end text-nowrap">
-                        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@s.Id">Düzenle</a>
-                        <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline"
-                              data-confirm="&quot;@s.Name&quot; uzmanlık alanını silmek istediğinize emin misiniz? Hekimlerden de kaldırılır.">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                        </form>
-                    </td>
+                    <th>Uzmanlık Alanı</th>
+                    <th class="text-center">Hekim Sayısı</th>
+                    <th class="text-end">İşlemler</th>
                 </tr>
-            }
-        </tbody>
-    </table>
-</div>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td class="vt-td-main">
+                            <span class="vt-cell-main">
+                                <span class="vt-avatar vt-avatar-sm vt-avatar-sq vt-tone-@DisplayHelpers.AvatarTone(s.Name)"><vt-icon name="award" /></span>
+                                <span class="vt-cell-title">@s.Name</span>
+                            </span>
+                        </td>
+                        <td data-label="Hekim" class="text-center"><span class="vt-count">@s.Veterinarians.Count</span></td>
+                        <td class="text-end vt-td-actions">
+                            <div class="vt-actions">
+                                <a class="btn btn-sm btn-soft" asp-action="Edit" asp-route-id="@s.Id"><vt-icon name="pencil" /> Düzenle</a>
+                                <form asp-action="Delete" asp-route-id="@s.Id" method="post"
+                                      data-confirm="&quot;@s.Name&quot; uzmanlık alanını silmek istediğinize emin misiniz? Hekimlerden de kaldırılır.">
+                                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Sil" aria-label="@s.Name uzmanlık alanını sil"><vt-icon name="trash-2" /></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

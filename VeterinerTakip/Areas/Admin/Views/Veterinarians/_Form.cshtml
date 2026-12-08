@@ -1,69 +1,99 @@
 @model VeterinarianFormViewModel
-<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 <input type="hidden" asp-for="Id" />
-<div class="row">
-    <div class="col-md-4 mb-3">
-        <label asp-for="Title" class="form-label"></label>
-        <input asp-for="Title" class="form-control" placeholder="ör. Vet. Hek., Op. Dr." />
-        <span asp-validation-for="Title" class="text-danger small"></span>
-    </div>
-    <div class="col-md-4 mb-3">
-        <label asp-for="FirstName" class="form-label"></label>
-        <input asp-for="FirstName" class="form-control" />
-        <span asp-validation-for="FirstName" class="text-danger small"></span>
-    </div>
-    <div class="col-md-4 mb-3">
-        <label asp-for="LastName" class="form-label"></label>
-        <input asp-for="LastName" class="form-control" />
-        <span asp-validation-for="LastName" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="ClinicId" class="form-label"></label>
-        <select asp-for="ClinicId" asp-items="Model.Clinics" class="form-select" id="vt-clinic">
-            <option value="0">-- Klinik seçiniz --</option>
-        </select>
-        <span asp-validation-for="ClinicId" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="Phone" class="form-label"></label>
-        <input asp-for="Phone" class="form-control" />
-        <span asp-validation-for="Phone" class="text-danger small"></span>
-    </div>
-</div>
-<div class="mb-3">
-    <label asp-for="Bio" class="form-label"></label>
-    <textarea asp-for="Bio" class="form-control" rows="3"></textarea>
-    <span asp-validation-for="Bio" class="text-danger small"></span>
-</div>
-
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label class="form-label fw-semibold">Uzmanlık Alanları</label>
-        <div class="border rounded p-2 bg-light">
-            @foreach (var s in Model.AllSpecialties)
-            {
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="SpecialtyIds" value="@s.Id" id="spec-@s.Id"
-                           checked="@Model.SpecialtyIds.Contains(s.Id)" />
-                    <label class="form-check-label" for="spec-@s.Id">@s.Name</label>
+<div class="vt-form-section">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("user-round", "Hekim bilgileri", "Unvan, ad soyad, çalıştığı klinik ve iletişim bilgisi.")' />
+        </div>
+        <div class="col-lg-8">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="form-floating">
+                        <input asp-for="Title" class="form-control" placeholder="ör. Vet. Hek." />
+                        <label asp-for="Title"></label>
+                    </div>
+                    <div class="form-text">ör. Vet. Hek., Op. Dr.</div>
+                    <span asp-validation-for="Title" class="text-danger small"></span>
                 </div>
-            }
+                <div class="col-md-4">
+                    <div class="form-floating">
+                        <input asp-for="FirstName" class="form-control" placeholder="Ad" />
+                        <label asp-for="FirstName"></label>
+                    </div>
+                    <span asp-validation-for="FirstName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-floating">
+                        <input asp-for="LastName" class="form-control" placeholder="Soyad" />
+                        <label asp-for="LastName"></label>
+                    </div>
+                    <span asp-validation-for="LastName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <select asp-for="ClinicId" asp-items="Model.Clinics" class="form-select" id="vt-clinic">
+                            <option value="0">-- Klinik seçiniz --</option>
+                        </select>
+                        <label for="vt-clinic">@Html.DisplayNameFor(m => m.ClinicId)</label>
+                    </div>
+                    <span asp-validation-for="ClinicId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Phone" class="form-control" placeholder="Telefon" />
+                        <label asp-for="Phone"></label>
+                    </div>
+                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <div class="form-floating">
+                        <textarea asp-for="Bio" class="form-control" placeholder="Hakkında"></textarea>
+                        <label asp-for="Bio"></label>
+                    </div>
+                    <span asp-validation-for="Bio" class="text-danger small"></span>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="col-md-6 mb-3">
-        <label class="form-label fw-semibold">Verebildiği Hizmetler</label>
-        <span asp-validation-for="ServiceIds" class="text-danger small d-block"></span>
-        <div class="border rounded p-2 bg-light">
-            <p class="text-muted small mb-1" id="vt-no-clinic">Hizmetleri görmek için önce klinik seçiniz.</p>
-            @foreach (var s in Model.AllServices)
-            {
-                @* Sadece seçili kliniğin hizmetleri gösterilir (aşağıdaki script); sunucu da ayrıca kontrol eder *@
-                <div class="form-check vt-service" data-clinic="@s.ClinicId">
-                    <input class="form-check-input" type="checkbox" name="ServiceIds" value="@s.Id" id="svc-@s.Id"
-                           checked="@Model.ServiceIds.Contains(s.Id)" />
-                    <label class="form-check-label" for="svc-@s.Id">@s.Name</label>
+</div>
+<div class="vt-form-section">
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("award", "Uzmanlık ve hizmetler", "Hizmet listesi seçilen kliniğe göre süzülür; sunucu da ayrıca kontrol eder.")' />
+        </div>
+        <div class="col-lg-8">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <span class="form-label d-block">Uzmanlık Alanları</span>
+                    <div class="vt-check-box">
+                        @foreach (var s in Model.AllSpecialties)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="SpecialtyIds" value="@s.Id" id="spec-@s.Id"
+                                       checked="@Model.SpecialtyIds.Contains(s.Id)" />
+                                <label class="form-check-label" for="spec-@s.Id">@s.Name</label>
+                            </div>
+                        }
+                    </div>
                 </div>
-            }
+                <div class="col-md-6">
+                    <span class="form-label d-block">Verebildiği Hizmetler</span>
+                    <span asp-validation-for="ServiceIds" class="text-danger small d-block"></span>
+                    <div class="vt-check-box">
+                        <p class="text-body-secondary small mb-1" id="vt-no-clinic">Hizmetleri görmek için önce klinik seçiniz.</p>
+                        @foreach (var s in Model.AllServices)
+                        {
+                            @* Sadece seçili kliniğin hizmetleri gösterilir (_ServiceFilterScript); sunucu da ayrıca kontrol eder *@
+                            <div class="form-check vt-service" data-clinic="@s.ClinicId">
+                                <input class="form-check-input" type="checkbox" name="ServiceIds" value="@s.Id" id="svc-@s.Id"
+                                       checked="@Model.ServiceIds.Contains(s.Id)" />
+                                <label class="form-check-label" for="svc-@s.Id">@s.Name</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>

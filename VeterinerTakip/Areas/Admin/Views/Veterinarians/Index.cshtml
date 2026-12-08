@@ -1,29 +1,29 @@
 @model List<Veterinarian>
 @{
-    ViewData["Title"] = "Veteriner Hekimler";
+    ViewData["Title"] = "Hekim Yönetimi";
 }
-<partial name="_AdminNav" />
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Veteriner Hekimler</h1>
-    <a class="btn btn-primary" asp-action="Create">+ Yeni Hekim</a>
-</div>
+@section PageActions {
+    <a class="btn btn-primary" asp-action="Create"><vt-icon name="plus" /> Yeni Hekim</a>
+}
 
-<form method="get" asp-action="Index" class="row g-2 mb-3">
-    <div class="col-auto">
-        <select name="clinicId" class="form-select" asp-items="ViewBag.Clinics" onchange="this.form.submit()">
+<form method="get" asp-action="Index" class="vt-filter">
+    <div style="flex-grow:0;flex-basis:20rem">
+        <label class="form-label" for="vet-clinic">Klinik</label>
+        <select id="vet-clinic" name="clinicId" class="form-select" asp-items="ViewBag.Clinics" onchange="this.form.submit()">
             <option value="">Tüm klinikler</option>
         </select>
     </div>
+    <noscript><div class="vt-filter-buttons"><button class="btn btn-soft">Filtrele</button></div></noscript>
 </form>
 
 @if (!Model.Any())
 {
-    <div class="alert alert-info">Bu filtreye uygun hekim yok.</div>
+    <partial name="_EmptyState" model='new EmptyState("stethoscope", "Bu filtreye uygun hekim yok.", null, "Yeni Hekim", Url.Action("Create"))' />
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-hover align-middle bg-white">
+    <div class="vt-table-wrap">
+        <table class="table table-hover vt-table">
             <thead>
                 <tr>
                     <th>Hekim</th>
@@ -37,28 +37,37 @@ else
                 @foreach (var v in Model)
                 {
                     <tr>
-                        <td>
-                            <strong>@v.FullName</strong>
-                            @if (v.UserId == null)
-                            {
-                                <br /><span class="badge bg-warning text-dark">Giriş hesabı yok</span>
-                            }
+                        <td class="vt-td-main">
+                            <span class="vt-cell-main">
+                                <span class="vt-avatar vt-tone-@DisplayHelpers.AvatarTone(v.FullName)">@DisplayHelpers.Initials(v.FullName)</span>
+                                <span class="min-w-0">
+                                    <a class="vt-cell-title" asp-area="" asp-controller="Veterinarians" asp-action="Details" asp-route-id="@v.Id">@v.FullName</a>
+                                    @if (v.UserId == null)
+                                    {
+                                        <span class="d-block mt-1"><span class="vt-status vt-status--warn">Giriş hesabı yok</span></span>
+                                    }
+                                </span>
+                            </span>
                         </td>
-                        <td>@v.Clinic.Name</td>
-                        <td>
-                            @foreach (var s in v.Specialties.OrderBy(s => s.Name))
-                            {
-                                <span class="badge bg-light text-dark border me-1">@s.Name</span>
-                            }
+                        <td data-label="Klinik">@v.Clinic.Name</td>
+                        <td data-label="Uzmanlık">
+                            <span class="d-inline-flex flex-wrap gap-1 justify-content-end justify-content-md-start">
+                                @foreach (var s in v.Specialties.OrderBy(s => s.Name))
+                                {
+                                    <span class="vt-chip vt-chip-plum">@s.Name</span>
+                                }
+                            </span>
                         </td>
-                        <td class="text-center">@v.Services.Count</td>
-                        <td class="text-end text-nowrap">
-                            <a class="btn btn-sm btn-outline-secondary" asp-action="Availability" asp-route-id="@v.Id">Müsaitlik</a>
-                            <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@v.Id">Düzenle</a>
-                            <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
-                                  data-confirm="@v.FullName kaydını silmek istediğinize emin misiniz? Giriş hesabı üye rolüne çevrilir.">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                            </form>
+                        <td data-label="Hizmet" class="text-center"><span class="vt-count">@v.Services.Count</span></td>
+                        <td class="text-end vt-td-actions">
+                            <div class="vt-actions">
+                                <a class="btn btn-sm btn-soft" asp-action="Availability" asp-route-id="@v.Id"><vt-icon name="calendar-clock" /> Müsaitlik</a>
+                                <a class="btn btn-sm btn-soft" asp-action="Edit" asp-route-id="@v.Id"><vt-icon name="pencil" /> Düzenle</a>
+                                <form asp-action="Delete" asp-route-id="@v.Id" method="post"
+                                      data-confirm="@v.FullName kaydını silmek istediğinize emin misiniz? Giriş hesabı üye rolüne çevrilir.">
+                                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Sil" aria-label="@v.FullName kaydını sil"><vt-icon name="trash-2" /></button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 }

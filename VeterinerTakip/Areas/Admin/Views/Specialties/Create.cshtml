@@ -1,24 +1,31 @@
 @model SpecialtyFormViewModel
 @{
     ViewData["Title"] = "Yeni Uzmanlık Alanı";
+    ViewData["Crumbs"] = new[] { new Crumb("Uzmanlık Alanları", Url.Action("Index")) };
 }
-<partial name="_AdminNav" />
-<div class="card">
-    <div class="card-body p-4">
-        <h1 class="h4 mb-3">Yeni Uzmanlık Alanı</h1>
-        <form asp-action="Create" method="post" novalidate>
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-            <input type="hidden" asp-for="Id" />
-            <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" placeholder="ör. Ortopedi" />
+<form asp-action="Create" method="post" novalidate class="vt-form" style="max-width:56rem">
+    <div class="vt-form-section">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <input type="hidden" asp-for="Id" />
+        <div class="row g-3">
+            <div class="col-lg-5">
+                <partial name="_FormSectionHead" model='new FormSection("award", "Uzmanlık alanı", "Hekim profillerinde ve hekim aramasında kullanılır.")' />
+            </div>
+            <div class="col-lg-7">
+                <div class="form-floating">
+                    <input asp-for="Name" class="form-control" placeholder="ör. Ortopedi" />
+                    <label asp-for="Name"></label>
+                </div>
+                <div class="form-text">ör. Ortopedi</div>
                 <span asp-validation-for="Name" class="text-danger small"></span>
             </div>
-            <button type="submit" class="btn btn-primary">Kaydet</button>
-            <a class="btn btn-link" asp-action="Index">Vazgeç</a>
-        </form>
+        </div>
     </div>
-</div>
+    <div class="vt-form-actions">
+        <button type="submit" class="btn btn-primary"><vt-icon name="check" /> Kaydet</button>
+        <a class="btn btn-link" asp-action="Index">Vazgeç</a>
+    </div>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

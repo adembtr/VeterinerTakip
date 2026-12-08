@@ -1,60 +1,52 @@
 @model DashboardStats
 @{
     ViewData["Title"] = "Yönetim Paneli";
+    ViewData["Subtitle"] = "Sistemin genel durumu";
 }
-<partial name="_AdminNav" />
-<h1 class="h3 mb-4">Genel Bakış</h1>
+@section PageActions {
+    <a class="btn btn-primary" asp-controller="Appointments" asp-action="Index" asp-route-status="Bekliyor"><vt-icon name="clock" /> Onay bekleyenler</a>
+}
 
-<div class="row g-3">
-    @{
-        var cards = new (string Title, int Value, string Controller)[]
-        {
-            ("Klinik", Model.ClinicCount, "Clinics"),
-            ("Veteriner Hekim", Model.VeterinarianCount, "Veterinarians"),
-            ("Aktif Hizmet", Model.ActiveServiceCount, "Services"),
-            ("Üye (Hayvan Sahibi)", Model.MemberCount, "Users"),
-        };
-    }
-    @foreach (var card in cards)
-    {
-        <div class="col-6 col-lg-3">
-            <a class="text-decoration-none" asp-controller="@card.Controller" asp-action="Index">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="vt-stat">@card.Value</div>
-                        <div class="text-muted">@card.Title</div>
-                    </div>
-                </div>
-            </a>
-        </div>
-    }
-    <div class="col-6 col-lg-3">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="vt-stat">@Model.PetCount</div>
-                <div class="text-muted">Kayıtlı Evcil Hayvan</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <a class="text-decoration-none" asp-controller="Appointments" asp-action="Index" asp-route-status="Bekliyor">
-            <div class="card h-100 border-start border-4 border-warning">
-                <div class="card-body">
-                    <div class="vt-stat text-warning">@Model.PendingAppointmentCount</div>
-                    <div class="text-muted">Onay Bekleyen Randevu</div>
-                </div>
-            </div>
-        </a>
-    </div>
+<div class="vt-kpis vt-kpis-3 mb-4">
+    <a class="vt-kpi vt-kpi--plum" asp-controller="Clinics" asp-action="Index">
+        <span class="vt-kpi-icon"><vt-icon name="building-2" /></span>
+        <vt-icon name="arrow-right" class="vt-kpi-go" />
+        <div><div class="vt-kpi-value">@Model.ClinicCount</div><div class="vt-kpi-label">Klinik</div></div>
+    </a>
+    <a class="vt-kpi vt-kpi--coral" asp-controller="Veterinarians" asp-action="Index">
+        <span class="vt-kpi-icon"><vt-icon name="stethoscope" /></span>
+        <vt-icon name="arrow-right" class="vt-kpi-go" />
+        <div><div class="vt-kpi-value">@Model.VeterinarianCount</div><div class="vt-kpi-label">Veteriner Hekim</div></div>
+    </a>
+    <a class="vt-kpi vt-kpi--green" asp-controller="Services" asp-action="Index">
+        <span class="vt-kpi-icon"><vt-icon name="list-checks" /></span>
+        <vt-icon name="arrow-right" class="vt-kpi-go" />
+        <div><div class="vt-kpi-value">@Model.ActiveServiceCount</div><div class="vt-kpi-label">Aktif Hizmet</div></div>
+    </a>
+    <a class="vt-kpi vt-kpi--blue" asp-controller="Users" asp-action="Index">
+        <span class="vt-kpi-icon"><vt-icon name="users" /></span>
+        <vt-icon name="arrow-right" class="vt-kpi-go" />
+        <div><div class="vt-kpi-value">@Model.MemberCount</div><div class="vt-kpi-label">Üye (Hayvan Sahibi)</div></div>
+    </a>
+    <a class="vt-kpi vt-kpi--slate" asp-area="" asp-controller="Pets" asp-action="Index">
+        <span class="vt-kpi-icon"><vt-icon name="paw-print" /></span>
+        <vt-icon name="arrow-right" class="vt-kpi-go" />
+        <div><div class="vt-kpi-value">@Model.PetCount</div><div class="vt-kpi-label">Kayıtlı Evcil Hayvan</div></div>
+    </a>
+    <a class="vt-kpi vt-kpi--amber" asp-controller="Appointments" asp-action="Index" asp-route-status="Bekliyor">
+        <span class="vt-kpi-icon"><vt-icon name="clock" /></span>
+        <vt-icon name="arrow-right" class="vt-kpi-go" />
+        <div><div class="vt-kpi-value">@Model.PendingAppointmentCount</div><div class="vt-kpi-label">Onay Bekleyen Randevu</div></div>
+    </a>
 </div>
 
-<div class="card mt-4">
-    <div class="card-body">
-        <h2 class="h5">Hızlı İşlemler</h2>
-        <a class="btn btn-outline-primary btn-sm me-2 mb-2" asp-controller="Clinics" asp-action="Create">Klinik Ekle</a>
-        <a class="btn btn-outline-primary btn-sm me-2 mb-2" asp-controller="Services" asp-action="Create">Hizmet Ekle</a>
-        <a class="btn btn-outline-primary btn-sm me-2 mb-2" asp-controller="Veterinarians" asp-action="Create">Veteriner Hekim Ekle</a>
-        <a class="btn btn-outline-primary btn-sm me-2 mb-2" asp-controller="Appointments" asp-action="Index">Tüm Randevular</a>
-        <a class="btn btn-outline-primary btn-sm mb-2" asp-controller="Users" asp-action="Index">Kullanıcıları Yönet</a>
+<section class="vt-panel">
+    <h2 class="vt-panel-title"><vt-icon name="sparkles" /> Hızlı işlemler</h2>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-soft" asp-controller="Clinics" asp-action="Create"><vt-icon name="plus" /> Klinik Ekle</a>
+        <a class="btn btn-soft" asp-controller="Services" asp-action="Create"><vt-icon name="plus" /> Hizmet Ekle</a>
+        <a class="btn btn-soft" asp-controller="Veterinarians" asp-action="Create"><vt-icon name="plus" /> Veteriner Hekim Ekle</a>
+        <a class="btn btn-soft" asp-controller="Appointments" asp-action="Index"><vt-icon name="calendar-days" /> Tüm Randevular</a>
+        <a class="btn btn-soft" asp-controller="Users" asp-action="Index"><vt-icon name="users" /> Kullanıcıları Yönet</a>
     </div>
-</div>
+</section>

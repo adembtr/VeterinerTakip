@@ -1,16 +1,15 @@
 @model WorkingHoursViewModel
 @{
     ViewData["Title"] = "Çalışma Saatleri";
+    ViewData["Subtitle"] = $"{Model.ClinicName} — kapalı günlerde saatler dikkate alınmaz.";
+    ViewData["Crumbs"] = new[] { new Crumb("Klinik Yönetimi", Url.Action("Index")) };
 }
-<partial name="_AdminNav" />
-<div class="card">
-    <div class="card-body p-4">
-        <h1 class="h4 mb-1">Çalışma Saatleri</h1>
-        <p class="text-muted">@Model.ClinicName — kapalı günlerde saatler dikkate alınmaz.</p>
-        <form asp-action="WorkingHours" asp-route-id="@Model.ClinicId" method="post" novalidate>
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-            <input type="hidden" asp-for="ClinicId" />
-            <table class="table align-middle">
+<form asp-action="WorkingHours" asp-route-id="@Model.ClinicId" method="post" novalidate class="vt-form">
+    <div class="vt-form-section">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <input type="hidden" asp-for="ClinicId" />
+        <div class="vt-table-wrap shadow-none">
+            <table class="table vt-table">
                 <thead>
                     <tr>
                         <th>Gün</th>
@@ -23,32 +22,38 @@
                     @for (int i = 0; i < Model.Days.Count; i++)
                     {
                         <tr class="vt-hour-row">
-                            <td>
+                            <td class="vt-td-main">
                                 <input type="hidden" asp-for="Days[i].DayOfWeek" />
                                 <strong>@DayNames.Turkish(Model.Days[i].DayOfWeek)</strong>
                             </td>
-                            <td>
-                                <div class="form-check form-switch">
-                                    <input asp-for="Days[i].IsOpen" class="form-check-input vt-open-toggle" />
+                            <td data-label="Açık mı?">
+                                <div class="form-check form-switch m-0">
+                                    <input asp-for="Days[i].IsOpen" class="form-check-input vt-open-toggle" aria-label="@DayNames.Turkish(Model.Days[i].DayOfWeek) açık mı?" />
                                 </div>
                             </td>
-                            <td>
-                                <input asp-for="Days[i].OpenTime" type="time" class="form-control form-control-sm vt-time" />
-                                <span asp-validation-for="Days[i].OpenTime" class="text-danger small"></span>
+                            <td data-label="Açılış">
+                                <div>
+                                    <input asp-for="Days[i].OpenTime" type="time" class="form-control form-control-sm vt-time" aria-label="Açılış" />
+                                    <span asp-validation-for="Days[i].OpenTime" class="text-danger small"></span>
+                                </div>
                             </td>
-                            <td>
-                                <input asp-for="Days[i].CloseTime" type="time" class="form-control form-control-sm vt-time" />
-                                <span asp-validation-for="Days[i].CloseTime" class="text-danger small"></span>
+                            <td data-label="Kapanış">
+                                <div>
+                                    <input asp-for="Days[i].CloseTime" type="time" class="form-control form-control-sm vt-time" aria-label="Kapanış" />
+                                    <span asp-validation-for="Days[i].CloseTime" class="text-danger small"></span>
+                                </div>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
-            <button type="submit" class="btn btn-primary">Kaydet</button>
-            <a class="btn btn-link" asp-action="Index">Vazgeç</a>
-        </form>
+        </div>
     </div>
-</div>
+    <div class="vt-form-actions">
+        <button type="submit" class="btn btn-primary"><vt-icon name="check" /> Kaydet</button>
+        <a class="btn btn-link" asp-action="Index">Vazgeç</a>
+    </div>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

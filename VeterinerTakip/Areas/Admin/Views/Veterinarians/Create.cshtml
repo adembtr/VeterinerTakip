@@ -1,37 +1,41 @@
 @model VeterinarianFormViewModel
 @{
     ViewData["Title"] = "Yeni Veteriner Hekim";
+    ViewData["Crumbs"] = new[] { new Crumb("Hekim Yönetimi", Url.Action("Index")) };
 }
-<partial name="_AdminNav" />
-<div class="card">
-    <div class="card-body p-4">
-        <h1 class="h4 mb-3">Yeni Veteriner Hekim</h1>
-        <form asp-action="Create" method="post" novalidate>
-            <partial name="_Form" model="Model" />
-
-            <h2 class="h5 mt-2">Giriş Hesabı</h2>
-            <p class="text-muted small">
-                Hekim bu hesapla giriş yapıp kendi randevularını yönetir. E-posta sistemde kayıtlıysa o hesap hekime bağlanır
-                (şifre gerekmez); değilse girilen şifreyle yeni hesap açılır.
-            </p>
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="AccountEmail" class="form-label"></label>
-                    <input asp-for="AccountEmail" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="AccountEmail" class="text-danger small"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="AccountPassword" class="form-label"></label>
-                    <input asp-for="AccountPassword" class="form-control" autocomplete="new-password" />
-                    <span asp-validation-for="AccountPassword" class="text-danger small"></span>
+<form asp-action="Create" method="post" novalidate class="vt-form">
+    <partial name="_Form" model="Model" />
+    <div class="vt-form-section">
+        <div class="row g-3">
+            <div class="col-lg-4">
+                <partial name="_FormSectionHead" model='new FormSection("key-round", "Giriş hesabı",
+                    "Hekim bu hesapla giriş yapıp kendi randevularını yönetir. E-posta sistemde kayıtlıysa o hesap hekime bağlanır (şifre gerekmez); değilse girilen şifreyle yeni hesap açılır.")' />
+            </div>
+            <div class="col-lg-8">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input asp-for="AccountEmail" class="form-control" autocomplete="off" placeholder="E-posta" />
+                            <label asp-for="AccountEmail"></label>
+                        </div>
+                        <span asp-validation-for="AccountEmail" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input asp-for="AccountPassword" class="form-control" autocomplete="new-password" placeholder="Şifre" />
+                            <label asp-for="AccountPassword"></label>
+                        </div>
+                        <span asp-validation-for="AccountPassword" class="text-danger small"></span>
+                    </div>
                 </div>
             </div>
-
-            <button type="submit" class="btn btn-primary">Kaydet</button>
-            <a class="btn btn-link" asp-action="Index">Vazgeç</a>
-        </form>
+        </div>
     </div>
-</div>
+    <div class="vt-form-actions">
+        <button type="submit" class="btn btn-primary"><vt-icon name="check" /> Kaydet</button>
+        <a class="btn btn-link" asp-action="Index">Vazgeç</a>
+    </div>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

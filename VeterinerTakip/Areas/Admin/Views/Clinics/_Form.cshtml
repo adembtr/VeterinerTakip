@@ -1,25 +1,54 @@
 @model ClinicFormViewModel
-<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 <input type="hidden" asp-for="Id" />
-<div class="mb-3">
-    <label asp-for="Name" class="form-label"></label>
-    <input asp-for="Name" class="form-control" />
-    <span asp-validation-for="Name" class="text-danger small"></span>
-</div>
-<div class="mb-3">
-    <label asp-for="Address" class="form-label"></label>
-    <textarea asp-for="Address" class="form-control" rows="2"></textarea>
-    <span asp-validation-for="Address" class="text-danger small"></span>
-</div>
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label asp-for="Phone" class="form-label"></label>
-        <input asp-for="Phone" class="form-control" placeholder="0264 xxx xx xx" />
-        <span asp-validation-for="Phone" class="text-danger small"></span>
+<div class="vt-form-section">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("building-2", "Klinik bilgileri", "Ad ve adres herkese açık klinik sayfasında gösterilir.")' />
+        </div>
+        <div class="col-lg-8">
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="form-floating">
+                        <input asp-for="Name" class="form-control" placeholder="Klinik adı" />
+                        <label asp-for="Name"></label>
+                    </div>
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <div class="form-floating">
+                        <textarea asp-for="Address" class="form-control" placeholder="Adres"></textarea>
+                        <label asp-for="Address"></label>
+                    </div>
+                    <span asp-validation-for="Address" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="Email" class="form-label"></label>
-        <input asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger small"></span>
+</div>
+<div class="vt-form-section">
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <partial name="_FormSectionHead" model='new FormSection("phone", "İletişim", "Telefon zorunlu, e-posta isteğe bağlıdır.")' />
+        </div>
+        <div class="col-lg-8">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Phone" class="form-control" placeholder="0264 xxx xx xx" />
+                        <label asp-for="Phone"></label>
+                    </div>
+                    <div class="form-text">ör. 0264 xxx xx xx</div>
+                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Email" class="form-control" placeholder="E-posta" />
+                        <label asp-for="Email"></label>
+                    </div>
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
     </div>
 </div>

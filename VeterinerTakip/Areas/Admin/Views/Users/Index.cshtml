@@ -2,89 +2,107 @@
 @{
     ViewData["Title"] = "Kullanıcılar";
 }
-<partial name="_AdminNav" />
-<h1 class="h3 mb-3">Kullanıcılar</h1>
+@* Rol sekmeleri: arama korunur *@
+<ul class="vt-tabs" aria-label="Rol filtresi">
+    <li><a class="@(string.IsNullOrEmpty(Model.Role) ? "active" : "")" aria-current="@(string.IsNullOrEmpty(Model.Role) ? "page" : null)" asp-action="Index" asp-route-q="@Model.Query">Tümü</a></li>
+    @foreach (var r in Roles.All)
+    {
+        <li><a class="@(Model.Role == r ? "active" : "")" aria-current="@(Model.Role == r ? "page" : null)" asp-action="Index" asp-route-role="@r" asp-route-q="@Model.Query">@Roles.DisplayName(r)</a></li>
+    }
+</ul>
 
-<form method="get" asp-action="Index" class="row g-2 mb-3">
-    <div class="col-md-5">
-        <input type="search" name="q" value="@Model.Query" class="form-control" placeholder="Ad, soyad veya e-posta ara" />
+<form method="get" asp-action="Index" class="vt-filter">
+    @if (!string.IsNullOrEmpty(Model.Role))
+    {
+        <input type="hidden" name="role" value="@Model.Role" />
+    }
+    <div class="vt-search" style="flex-basis:20rem">
+        <label class="form-label visually-hidden" for="user-q">Ara</label>
+        <vt-icon name="search" />
+        <input type="search" id="user-q" name="q" value="@Model.Query" class="form-control" placeholder="Ad, soyad veya e-posta ara" />
     </div>
-    <div class="col-md-3">
-        <select name="role" class="form-select">
-            <option value="">Tüm roller</option>
-            @foreach (var r in Roles.All)
-            {
-                <option value="@r" selected="@(Model.Role == r)">@Roles.DisplayName(r)</option>
-            }
-        </select>
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-outline-primary">Ara</button>
+    <div class="vt-filter-buttons">
+        <button type="submit" class="btn btn-soft">Ara</button>
         <a class="btn btn-link" asp-action="Index">Temizle</a>
     </div>
 </form>
 
-<div class="table-responsive">
-    <table class="table table-hover align-middle bg-white">
-        <thead>
-            <tr>
-                <th>Ad Soyad</th>
-                <th>E-posta</th>
-                <th>Rol</th>
-                <th class="text-center">Evcil Hayvan</th>
-                <th>Kayıt</th>
-                <th class="text-end">İşlemler</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (!Model.Users.Any())
-            {
-                <tr><td colspan="6" class="text-center text-muted">Kullanıcı bulunamadı.</td></tr>
-            }
-            @foreach (var u in Model.Users)
-            {
-                var isSelf = u.Id == Model.CurrentUserId;
+@if (!Model.Users.Any())
+{
+    <partial name="_EmptyState" model='new EmptyState("users", "Kullanıcı bulunamadı.", "Aramayı değiştirip tekrar deneyin.")' />
+}
+else
+{
+    <div class="vt-table-wrap">
+        <table class="table table-hover vt-table">
+            <thead>
                 <tr>
-                    <td>@u.FullName @if (isSelf) { <span class="badge bg-info text-dark">Siz</span> }</td>
-                    <td>@u.Email</td>
-                    <td>
-                        @if (u.VeterinarianName != null || isSelf)
-                        {
-                            @* Hekim hesaplarının rolü hekim kaydından, kendi rolünüz ise hiç değiştirilemez *@
-                            <span>@Roles.DisplayName(u.Role)</span>
-                            @if (u.VeterinarianName != null)
-                            {
-                                <br /><small class="text-muted">Hekim kaydı: @u.VeterinarianName</small>
-                            }
-                        }
-                        else
-                        {
-                            <form asp-action="ChangeRole" asp-route-id="@u.Id" method="post" class="d-flex gap-1">
-                                <input type="hidden" name="q" value="@Model.Query" />
-                                <input type="hidden" name="filterRole" value="@Model.Role" />
-                                <select name="role" class="form-select form-select-sm" style="width:auto">
-                                    <option value="@Roles.Uye" selected="@(u.Role == Roles.Uye)">@Roles.DisplayName(Roles.Uye)</option>
-                                    <option value="@Roles.Admin" selected="@(u.Role == Roles.Admin)">@Roles.DisplayName(Roles.Admin)</option>
-                                </select>
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">Değiştir</button>
-                            </form>
-                        }
-                    </td>
-                    <td class="text-center">@u.PetCount</td>
-                    <td class="small text-nowrap">@u.CreatedAt.ToString("dd.MM.yyyy")</td>
-                    <td class="text-end">
-                        @if (!isSelf)
-                        {
-                            <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline"
-                                  data-confirm="@u.FullName (@u.Email) hesabını silmek istediğinize emin misiniz? Evcil hayvan kayıtları da silinir.">
-                                <input type="hidden" name="q" value="@Model.Query" />
-                                <input type="hidden" name="filterRole" value="@Model.Role" />
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                            </form>
-                        }
-                    </td>
+                    <th>Ad Soyad</th>
+                    <th>Rol</th>
+                    <th class="text-center">Evcil Hayvan</th>
+                    <th>Kayıt</th>
+                    <th class="text-end">İşlemler</th>
                 </tr>
-            }
-        </tbody>
-    </table>
-</div>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    var isSelf = u.Id == Model.CurrentUserId;
+                    <tr>
+                        <td class="vt-td-main">
+                            <span class="vt-cell-main">
+                                <span class="vt-avatar vt-tone-@DisplayHelpers.AvatarTone(u.FullName)">@DisplayHelpers.Initials(u.FullName)</span>
+                                <span class="min-w-0">
+                                    <span class="vt-cell-title">@u.FullName</span>
+                                    @if (isSelf)
+                                    {
+                                        <span class="vt-chip vt-chip-plum ms-1">Siz</span>
+                                    }
+                                    <span class="vt-cell-sub text-break">@u.Email</span>
+                                </span>
+                            </span>
+                        </td>
+                        <td data-label="Rol">
+                            @if (u.VeterinarianName != null || isSelf)
+                            {
+                                @* Hekim hesaplarının rolü hekim kaydından, kendi rolünüz ise hiç değiştirilemez *@
+                                <span>@Roles.DisplayName(u.Role)</span>
+                                @if (u.VeterinarianName != null)
+                                {
+                                    <span class="vt-cell-sub">Hekim kaydı: @u.VeterinarianName</span>
+                                }
+                            }
+                            else
+                            {
+                                <form asp-action="ChangeRole" asp-route-id="@u.Id" method="post" class="d-flex gap-1">
+                                    <input type="hidden" name="q" value="@Model.Query" />
+                                    <input type="hidden" name="filterRole" value="@Model.Role" />
+                                    <select name="role" class="form-select form-select-sm" style="width:auto" aria-label="@u.FullName rolü">
+                                        <option value="@Roles.Uye" selected="@(u.Role == Roles.Uye)">@Roles.DisplayName(Roles.Uye)</option>
+                                        <option value="@Roles.Admin" selected="@(u.Role == Roles.Admin)">@Roles.DisplayName(Roles.Admin)</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-soft">Değiştir</button>
+                                </form>
+                            }
+                        </td>
+                        <td data-label="Evcil hayvan" class="text-center"><span class="vt-count">@u.PetCount</span></td>
+                        <td data-label="Kayıt" class="small text-nowrap">@u.CreatedAt.ToString("dd.MM.yyyy")</td>
+                        <td class="text-end vt-td-actions">
+                            @if (!isSelf)
+                            {
+                                <div class="vt-actions">
+                                    <form asp-action="Delete" asp-route-id="@u.Id" method="post"
+                                          data-confirm="@u.FullName (@u.Email) hesabını silmek istediğinize emin misiniz? Evcil hayvan kayıtları da silinir.">
+                                        <input type="hidden" name="q" value="@Model.Query" />
+                                        <input type="hidden" name="filterRole" value="@Model.Role" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><vt-icon name="trash-2" /> Sil</button>
+                                    </form>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
