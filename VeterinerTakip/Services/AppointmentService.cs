@@ -152,7 +152,7 @@ public class AppointmentService : IAppointmentService
         var appointment = await Visible(_db.Appointments, scope).Include(a => a.Pet).FirstOrDefaultAsync(a => a.Id == id);
         if (appointment == null)
             return ServiceResult.NotFound("Randevu bulunamadı.");
-        if (appointment.Pet.OwnerId != scope.UserId)
+        if (!CanChangeBooking(scope, appointment))
             return ServiceResult.Forbidden("Randevuyu sadece hayvan sahibi değiştirebilir.");
         if (!ActiveStatuses.Contains(appointment.Status))
             return ServiceResult.Conflict("Sadece bekleyen veya onaylanmış randevular değiştirilebilir.");
@@ -483,6 +483,10 @@ public class AppointmentService : IAppointmentService
 
     private Task<Appointment?> LoadForActionAsync(UserScope scope, int id) =>
         Visible(_db.Appointments, scope).Include(a => a.Pet).FirstOrDefaultAsync(a => a.Id == id);
+
+    public bool CanChangeBooking(UserScope scope, Appointment appointment) => appointment.Pet.OwnerId == scope.UserId;
+
+    public bool CanActAsVet(UserScope scope, Appointment appointment) => IsOwnVetOrAdmin(scope, appointment);
 
     private static bool IsOwnVetOrAdmin(UserScope scope, Appointment a) =>
         scope.IsAdmin || (scope.IsVet && a.VeterinarianId == scope.VeterinarianId);

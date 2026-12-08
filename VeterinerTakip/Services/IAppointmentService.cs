@@ -31,6 +31,10 @@ public interface IAppointmentService
     Task<Appointment?> GetDetailsAsync(UserScope scope, int id);
     AppointmentPermissions GetPermissions(UserScope scope, Appointment appointment);
 
+    // Sadece yetki (durum ve saat kuralları ayrıca kontrol edilir). Denetleyiciler bunu form doğrulamasından ÖNCE çağırır.
+    bool CanChangeBooking(UserScope scope, Appointment appointment);   // değiştirme: sadece hayvan sahibi
+    bool CanActAsVet(UserScope scope, Appointment appointment);        // onay, red, muayene notu: randevunun hekimi veya admin
+
     // Tüm randevu kuralları burada kontrol edilir; uygun değilse Türkçe neden döner
     Task<ServiceResult<Appointment>> BookAsync(UserScope scope, BookingRequest request);
     Task<ServiceResult> UpdateAsync(UserScope scope, int id, BookingRequest request);

@@ -49,6 +49,11 @@ public class VaccinationsController : AppControllerBase
     public async Task<IActionResult> Create(VaccinationFormViewModel model)
     {
         var scope = await _scopes.ForPrincipalAsync(User);
+        // Yetki, form doğrulamasından önce: görmediği hayvana aşı eklenemez (404)
+        var pet = await _petService.GetDetailsAsync(scope, model.PetId);
+        if (pet == null)
+            return NotFound();
+
         if (ModelState.IsValid)
         {
             var result = await _vaccinationService.CreateAsync(scope, model.ToEntity());
@@ -63,9 +68,6 @@ public class VaccinationsController : AppControllerBase
             ModelState.AddServiceError(result);
         }
 
-        var pet = await _petService.GetDetailsAsync(scope, model.PetId);
-        if (pet == null)
-            return NotFound();
         model.PetName = pet.Name;
         return View(model);
     }

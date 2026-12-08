@@ -142,6 +142,13 @@ public class AppointmentsController : AppControllerBase
             return BadRequest();
 
         var scope = await _scopes.ForPrincipalAsync(User);
+        // Yetki, form doğrulamasından önce: görmediği randevu 404, sahibi olmadığı randevu 403 (form hiç gösterilmez)
+        var existing = await _appointmentService.GetDetailsAsync(scope, id);
+        if (existing == null)
+            return NotFound();
+        if (!_appointmentService.CanChangeBooking(scope, existing))
+            return Forbid();
+
         if (ModelState.IsValid)
         {
             var result = await _appointmentService.UpdateAsync(scope, id, model.ToRequest());
@@ -154,10 +161,6 @@ public class AppointmentsController : AppControllerBase
                 return RedirectToAction(nameof(Details), new { id });
             }
             ModelState.AddServiceError(result);
-        }
-        else if (await _appointmentService.GetDetailsAsync(scope, id) == null)
-        {
-            return NotFound();
         }
         await FillOptionsAsync(scope, model);
         return View(model);
@@ -230,6 +233,13 @@ public class AppointmentsController : AppControllerBase
             return BadRequest();
 
         var scope = await _scopes.ForPrincipalAsync(User);
+        // Yetki, form doğrulamasından önce: görmediği randevu 404, randevunun hekimi (veya admin) değilse 403
+        var existing = await _appointmentService.GetDetailsAsync(scope, id);
+        if (existing == null)
+            return NotFound();
+        if (!_appointmentService.CanActAsVet(scope, existing))
+            return Forbid();
+
         if (ModelState.IsValid)
         {
             var result = await _appointmentService.SaveExamNoteAsync(scope, id, model.ToEntity());
@@ -244,9 +254,7 @@ public class AppointmentsController : AppControllerBase
             ModelState.AddServiceError(result);
         }
 
-        model.Appointment = await _appointmentService.GetDetailsAsync(scope, id);
-        if (model.Appointment == null)
-            return NotFound();
+        model.Appointment = existing;
         return View(model);
     }
 
