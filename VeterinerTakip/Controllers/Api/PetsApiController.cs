@@ -47,11 +47,21 @@ public class PetsApiController : ApiControllerBase
         return CreatedAtAction(nameof(Get), new { id = result.Value.Id }, created!.ToDto());
     }
 
-    // PUT /api/pets/5 -> 204 (fotoğraf değişmez)
+    // PUT /api/pets/5 -> 204 (fotoğraf değişmez). Önce yetki (görmediği hayvan 404, sahibi değilse 403), sonra gövde (400).
     [HttpPut("{id:int}")]
+    [AuthorizeBeforeValidation]
     public async Task<IActionResult> Update(int id, PetInputDto input)
     {
-        var result = await _pets.UpdateAsync(await GetScopeAsync(), input.ToModel(id), photo: null, removePhoto: false);
+        var scope = await GetScopeAsync();
+        var pet = await _pets.GetDetailsAsync(scope, id);
+        if (pet == null)
+            return NotFoundError("Evcil hayvan bulunamadı.");
+        if (!_pets.CanEdit(scope, pet))
+            return ForbiddenError("Bu hayvanın bilgilerini sadece sahibi değiştirebilir.");
+        if (!ModelState.IsValid)
+            return InvalidBody();
+
+        var result = await _pets.UpdateAsync(scope, input.ToModel(id), photo: null, removePhoto: false);
         return result.Succeeded ? NoContent() : Failure(result);
     }
 

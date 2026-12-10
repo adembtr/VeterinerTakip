@@ -72,10 +72,23 @@ public class AppointmentsApiController : ApiControllerBase
         RunAsync(id, scope => _appointments.ApproveAsync(scope, id));
 
     // POST /api/appointments/7/reject  { "reason": "..." } (hekim / admin)
+    // Önce yetki (görmediği randevu 404, randevunun hekimi / admin değilse 403), sonra gövde (400).
     [HttpPost("{id:int}/reject")]
     [Authorize(Roles = Roles.Veteriner + "," + Roles.Admin)]
-    public Task<ActionResult<AppointmentDto>> Reject(int id, RejectDto input) =>
-        RunAsync(id, scope => _appointments.RejectAsync(scope, id, input.Reason!));
+    [AuthorizeBeforeValidation]
+    public async Task<ActionResult<AppointmentDto>> Reject(int id, RejectDto input)
+    {
+        var scope = await GetScopeAsync();
+        var existing = await _appointments.GetDetailsAsync(scope, id);
+        if (existing == null)
+            return NotFoundError("Randevu bulunamadı.");
+        if (!_appointments.CanActAsVet(scope, existing))
+            return ForbiddenError("Randevuyu sadece ilgili veteriner veya admin reddedebilir.");
+        if (!ModelState.IsValid)
+            return (ActionResult)InvalidBody();
+
+        return await RunAsync(id, s => _appointments.RejectAsync(s, id, input.Reason!));
+    }
 
     // POST /api/appointments/7/cancel (sahibi veya admin; kurallar serviste)
     [HttpPost("{id:int}/cancel")]

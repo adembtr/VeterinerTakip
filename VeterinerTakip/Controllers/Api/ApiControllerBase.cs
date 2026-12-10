@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using VeterinerTakip.Dtos;
 using VeterinerTakip.Services;
 
@@ -39,6 +40,14 @@ public abstract class ApiControllerBase : ControllerBase
     }
 
     protected ActionResult NotFoundError(string message = "Kayıt bulunamadı.") => NotFound(new ErrorDto(message));
+
+    protected ActionResult ForbiddenError(string message = "Bu işlem için yetkiniz yok.") =>
+        StatusCode(StatusCodes.Status403Forbidden, new ErrorDto(message));
+
+    // [AuthorizeBeforeValidation] eylemlerinde yetki kontrolünden SONRA çağrılır: otomatik 400 ile aynı gövde
+    protected IActionResult InvalidBody() =>
+        HttpContext.RequestServices.GetRequiredService<IOptions<ApiBehaviorOptions>>().Value
+            .InvalidModelStateResponseFactory(ControllerContext);
 
     protected ActionResult FieldError(string field, string message) =>
         BadRequest(new ErrorDto(message, new Dictionary<string, string[]> { [field] = new[] { message } }));
