@@ -516,6 +516,8 @@ Filtreler LINQ ile veritabanında uygulanır; raporlar `GroupBy` / `Sum` ile SQL
 | **409 Conflict** | İstek geçerli ama mevcut verilerle çelişiyor: hekim / hayvan çakışması, klinik kapalı, hekim o gün çalışmıyor, durumu uygun olmayan randevuya işlem, randevusu olan hayvanı silme. Mesajda neden yazar. |
 | **415** | İçerik türü JSON değil. |
 
+**Kontrol sırası:** gövdeli yazma uçlarında önce yetki, sonra gövde kontrol edilir. Kaydı göremeyen kullanıcı gövde hatalı olsa bile **404**, görüp de işlem yetkisi olmayan **403** alır (ör. hastasının bilgisini `PUT /api/pets/{id}` ile değiştirmek isteyen veteriner 403, kendisine alınmamış randevuyu `POST /api/appointments/{id}/reject` ile reddetmek isteyen veteriner 404); **400** sadece işlemi yapmaya yetkili kullanıcıya döner. Böylece yetkisiz istekler doğrulama mesajlarından bilgi edinemez.
+
 ### Örnek istek ve cevaplar
 
 Aşağıdaki örnekler çalışan uygulamadan alınmıştır (anahtarlar `$TOKEN_...` ile gizlenmiştir; uzun cevaplar kısaltılmıştır).
