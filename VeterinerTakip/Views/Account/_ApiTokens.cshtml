@@ -21,7 +21,7 @@
     <form asp-action="CreateApiToken" method="post" class="row g-2 align-items-start mb-3" novalidate>
         <div class="col-sm-8">
             <label asp-for="NewToken.Name" class="visually-hidden"></label>
-            <input asp-for="NewToken.Name" class="form-control" placeholder="Anahtar adı (ör. Claude Desktop, Postman)" />
+            <input asp-for="NewToken.Name" class="form-control" placeholder="Anahtar adı (ör. VS Code, Postman)" />
             <span asp-validation-for="NewToken.Name" class="text-danger small"></span>
         </div>
         <div class="col-sm-4 d-grid">

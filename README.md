@@ -36,7 +36,7 @@ Uygulama ayrıca LINQ ile filtreleme yapan bir REST API ve bir yapay zekâ asist
 - **Veteriner:** kendi paneli üzerinden bekleyen randevuları onaylar / gerekçeyle reddeder, haftalık müsaitliğini yönetir, muayene notu girer, hastalarının bilgisini ve aşı kayıtlarını görür.
 - **Admin (yönetici):** klinik (+ çalışma saatleri), hizmet, uzmanlık alanı ve veteriner hekim (+ giriş hesabı) yönetimi yapar, kullanıcı rollerini değiştirir, tüm randevuları ve raporları görür.
 - **Çoklu klinik:** hizmet ve hekim bir kliniğe aittir; randevu kuralları (çalışma saati, hekim müsaitliği, çakışma) kliniğe ve hekime göre ayrı ayrı denetlenir.
-- **Yapay zekâ erişimi:** üye, profilinden bir API anahtarı üretir; bu anahtarla MCP destekli bir istemci (ör. Claude, VS Code) kendi hayvanlarını, aşı takvimini ve randevularını sorgular, randevu oluşturur / iptal eder.
+- **Yapay zekâ erişimi:** üye, profilinden bir API anahtarı üretir; bu anahtarla MCP destekli bir istemci (ör. VS Code ile GitHub Copilot, Cursor, MCP Inspector) kendi hayvanlarını, aşı takvimini ve randevularını sorgular, randevu oluşturur / iptal eder.
 
 ## Kullanılan Teknolojiler
 
@@ -701,7 +701,7 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:5228/api/appointments?s
 
 ## MCP Sunucusu
 
-**MCP (Model Context Protocol)**, yapay zekâ asistanlarının (Claude, VS Code Copilot, vb.) dış sistemlerdeki araçları standart bir biçimde çağırmasını sağlayan açık bir protokoldür. Bu projede MCP sunucusu, kullanıcının asistanına "Pamuk'un aşıları ne zaman?", "Cuma günü boş muayene saati var mı?", "Pamuk için yarın 14:00'e randevu al" gibi işleri yaptırabilmesi için araçlar sunar.
+**MCP (Model Context Protocol)**, yapay zekâ asistanlarının (VS Code'da GitHub Copilot, Cursor vb.) dış sistemlerdeki araçları standart bir biçimde çağırmasını sağlayan açık bir protokoldür. Bu projede MCP sunucusu, kullanıcının asistanına "Pamuk'un aşıları ne zaman?", "Cuma günü boş muayene saati var mı?", "Pamuk için yarın 14:00'e randevu al" gibi işleri yaptırabilmesi için araçlar sunar.
 
 - **Adres:** `http://localhost:5228/mcp` (Streamable HTTP, `ModelContextProtocol.AspNetCore` SDK'sı, durumsuz mod).
 - **Kimlik doğrulama:** `Authorization: Bearer vt_...` — Profilim sayfasından üretilen **kişisel API anahtarı**. Anahtarsız veya çerezle yapılan istek **401** alır.
@@ -710,7 +710,7 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:5228/api/appointments?s
 
 ### İstemci ayarı
 
-Önce uygulamayı çalıştırın, Profilim → "API / MCP anahtarlarım" bölümünden bir anahtar üretin (örn. "Claude Desktop") ve anahtarı kopyalayın.
+Önce uygulamayı çalıştırın, Profilim → "API / MCP anahtarlarım" bölümünden bir anahtar üretin (örn. "VS Code") ve anahtarı kopyalayın.
 
 **VS Code** (`.vscode/mcp.json`; anahtar soru olarak istenir, dosyaya yazılmaz):
 
@@ -729,28 +729,7 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:5228/api/appointments?s
 }
 ```
 
-**Claude Desktop** (`claude_desktop_config.json`; yerel HTTP sunucusuna `mcp-remote` köprüsüyle bağlanır):
-
-```json
-{
-  "mcpServers": {
-    "veteriner-takip": {
-      "command": "npx",
-      "args": ["-y", "mcp-remote", "http://localhost:5228/mcp", "--header", "Authorization:${VT_AUTH}"],
-      "env": { "VT_AUTH": "Bearer vt_...kendi anahtarınız..." }
-    }
-  }
-}
-```
-
-**Claude Code (CLI):**
-
-```bash
-claude mcp add --transport http veteriner-takip http://localhost:5228/mcp \
-  --header "Authorization: Bearer $TOKEN"
-```
-
-**MCP Inspector** (geliştirici aracı):
+**MCP Inspector** (geliştirici aracı; bu belgedeki görüntüler onunla alınmıştır):
 
 ```bash
 npx @modelcontextprotocol/inspector
