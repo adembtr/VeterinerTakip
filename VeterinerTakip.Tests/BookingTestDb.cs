@@ -1,0 +1,122 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using VeterinerTakip.Data;
+using VeterinerTakip.Models;
+using VeterinerTakip.Services;
+
+namespace VeterinerTakip.Tests;
+
+// Her test için ayrı, bellekte çalışan SQLite veritabanı (uygulamanın gerçek DbContext'i ve modeli).
+// Bağlantı test boyunca açık kalır; kapanınca veritabanı silinir.
+//
+// Örnek veri (sadece randevu kurallarının ihtiyacı kadar):
+//   Klinik: Pazartesi 09:00-17:00, Salı 09:00-17:00 açık; Pazar kapalı.
+//   Hizmet: "Muayene", 30 dk.
+//   Hekim 1: Pazartesi 09:00-12:00 ve 13:00-17:00 müsait (öğle arası 12:00-13:00); Salı çalışmıyor.
+//   Hekim 2: Pazartesi 09:00-17:00 müsait (aynı hayvanın başka hekimdeki randevusu için).
+//   Sahip: iki hayvan (Pamuk, Tarçın).
+public sealed class BookingTestDb : IDisposable
+{
+    public const string OwnerId = "owner-1";
+
+    private readonly SqliteConnection _connection;
+
+    public int ClinicId { get; }
+    public int ServiceId { get; }
+    public int VetId { get; }
+    public int SecondVetId { get; }
+    public int PetId { get; }
+    public int OtherPetId { get; }
+
+    public UserScope Owner { get; } = new(OwnerId, IsAdmin: false, VeterinarianId: null);
+
+    public BookingTestDb()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:");
+        _connection.Open();
+
+        using var db = NewContext();
+        db.Database.EnsureCreated();
+
+        db.Users.Add(new ApplicationUser
+        {
+            Id = OwnerId, UserName = "sahip@test.local", Email = "sahip@test.local",
+            FirstName = "Deneme", LastName = "Sahip"
+        });
+
+        var clinic = new Clinic { Name = "Test Kliniği", Address = "Test Mah. 1", Phone = "0264 000 00 00" };
+        clinic.WorkingHours.Add(new ClinicWorkingHour { DayOfWeek = DayOfWeek.Monday, OpenTime = new(9, 0), CloseTime = new(17, 0) });
+        clinic.WorkingHours.Add(new ClinicWorkingHour { DayOfWeek = DayOfWeek.Tuesday, OpenTime = new(9, 0), CloseTime = new(17, 0) });
+        clinic.WorkingHours.Add(new ClinicWorkingHour { DayOfWeek = DayOfWeek.Sunday, IsOpen = false });
+
+        var service = new Service { Clinic = clinic, Name = "Muayene", DurationMinutes = 30, Price = 500m };
+
+        var vet = new Veterinarian { Clinic = clinic, FirstName = "Ayşe", LastName = "Hekim", Title = "Vet. Hekim" };
+        vet.Services.Add(service);
+        vet.Availabilities.Add(new VetAvailability { DayOfWeek = DayOfWeek.Monday, StartTime = new(9, 0), EndTime = new(12, 0) });
+        vet.Availabilities.Add(new VetAvailability { DayOfWeek = DayOfWeek.Monday, StartTime = new(13, 0), EndTime = new(17, 0) });
+
+        var secondVet = new Veterinarian { Clinic = clinic, FirstName = "Mert", LastName = "Hekim", Title = "Vet. Hekim" };
+        secondVet.Services.Add(service);
+        secondVet.Availabilities.Add(new VetAvailability { DayOfWeek = DayOfWeek.Monday, StartTime = new(9, 0), EndTime = new(17, 0) });
+
+        var pet = new Pet { OwnerId = OwnerId, Name = "Pamuk", Species = "Kedi", BirthDate = new(2022, 3, 4), WeightKg = 4.2m };
+        var otherPet = new Pet { OwnerId = OwnerId, Name = "Tarçın", Species = "Köpek", BirthDate = new(2021, 6, 1), WeightKg = 12m };
+
+        db.AddRange(clinic, service, vet, secondVet, pet, otherPet);
+        db.SaveChanges();
+
+        ClinicId = clinic.Id;
+        ServiceId = service.Id;
+        VetId = vet.Id;
+        SecondVetId = secondVet.Id;
+        PetId = pet.Id;
+        OtherPetId = otherPet.Id;
+    }
+
+    public ApplicationDbContext NewContext() =>
+        new(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(_connection).Options);
+
+    // Kontrolörlerin yaptığı gibi servisi doğrudan çağırmak için (her çağrıda yeni DbContext)
+    public AppointmentService NewService() => new(NewContext());
+
+    public BookingRequest Request(DateTime start, int? petId = null, int? vetId = null) =>
+        new(petId ?? PetId, ClinicId, ServiceId, vetId ?? VetId, start, OwnerNote: null);
+
+    // Kuralları atlayarak doğrudan mevcut randevu ekler (çakışma testleri için)
+    public void AddExistingAppointment(DateTime start, AppointmentStatus status, int? petId = null, int? vetId = null,
+        int durationMinutes = 30)
+    {
+        using var db = NewContext();
+        db.Appointments.Add(new Appointment
+        {
+            PetId = petId ?? OtherPetId,
+            VeterinarianId = vetId ?? VetId,
+            ServiceId = ServiceId,
+            ClinicId = ClinicId,
+            StartTime = start,
+            EndTime = start.AddMinutes(durationMinutes),
+            DurationMinutes = durationMinutes,
+            Price = 500m,
+            Status = status
+        });
+        db.SaveChanges();
+    }
+
+    public int CountAppointments()
+    {
+        using var db = NewContext();
+        return db.Appointments.Count();
+    }
+
+    // Servis DateTime.Now kullanır: testler 7-13 gün sonrasındaki ilgili güne randevu ister (her zaman gelecekte kalır)
+    public static DateTime NextWeek(DayOfWeek day, string time)
+    {
+        var date = DateTime.Today.AddDays(7);
+        while (date.DayOfWeek != day)
+            date = date.AddDays(1);
+        return date.Add(TimeSpan.Parse(time, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    public void Dispose() => _connection.Dispose();
+}
