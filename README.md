@@ -14,10 +14,11 @@
 5. [Roller ve Yetkiler](#roller-ve-yetkiler)
 6. [İş Kuralları](#iş-kuralları)
 7. [Kurulum ve Çalıştırma](#kurulum-ve-çalıştırma)
-8. [Arayüz](#arayüz)
-9. [Ekran Görüntüleri](#ekran-görüntüleri)
-10. [REST API](#rest-api)
-11. [MCP Sunucusu](#mcp-sunucusu)
+8. [Testler](#testler)
+9. [Arayüz](#arayüz)
+10. [Ekran Görüntüleri](#ekran-görüntüleri)
+11. [REST API](#rest-api)
+12. [MCP Sunucusu](#mcp-sunucusu)
 
 ## Proje Hakkında
 
@@ -46,6 +47,7 @@ Uygulama ayrıca LINQ ile filtreleme yapan bir REST API ve bir yapay zekâ asist
 - ModelContextProtocol.AspNetCore (MCP C# SDK)
 - Bootstrap 5.3 (açık / koyu tema), HTML5, CSS3, JavaScript, jQuery (jQuery Validation)
 - Lucide simgeleri (yerel SVG sprite, ISC lisansı)
+- xUnit (birim testleri; EF Core SQLite bellek içi veritabanı)
 
 ## Proje Yapısı
 
@@ -54,6 +56,8 @@ VeterinerTakip/                      (depo kökü)
 ├── README.md
 ├── docs/screenshots/                ekran görüntüleri (bu dosyada kullanılır)
 ├── dotnet-tools.json                yerel araç: dotnet-ef 10.0.15
+├── VeterinerTakip.slnx              çözüm dosyası (uygulama + test projesi)
+├── VeterinerTakip.Tests/            xUnit testleri (randevu kuralları, bkz. Testler)
 └── VeterinerTakip/                  ASP.NET Core projesi
     ├── Program.cs                   servis kayıtları, kimlik doğrulama, ara katmanlar, /mcp
     ├── Models/                      varlıklar (Clinic, Service, Veterinarian, Pet, Appointment, ApiToken ...)
@@ -353,6 +357,25 @@ Uygulama **http://localhost:5228** adresinde açılır (`--launch-profile https`
 | Üye | `tolga.erdem@example.com` | `sahip2026` | Cıvıl (kanarya) sahibi |
 
 > Bu hesaplar sadece geliştirme / demo içindir; gerçek bir ortamda şifreler değiştirilmelidir. API anahtarları depoda saklanmaz, her kullanıcı kendi profilinden üretir.
+
+## Testler
+
+`VeterinerTakip.Tests` projesi (xUnit) randevu alma kurallarını doğrudan `AppointmentService.BookAsync` üzerinden test eder; denetleyiciler de aynı servisi çağırır. Her test, uygulamanın gerçek `ApplicationDbContext`'i ile **bellek içi SQLite** (`DataSource=:memory:`) veritabanı kurar ve sadece ihtiyacı olan kayıtları ekler (1 klinik, 1 hizmet, 2 hekim, 2 hayvan). Gerçek veritabanı dosyasına dokunulmaz.
+
+Test edilen kurallar:
+
+- **Geçerli randevu** kabul edilir; durumu `Bekliyor`, süre ve ücret hizmetten kopyalanır.
+- **Çakışma (süre dikkate alınarak):** uç uca randevular (ör. 10:00-10:30 ile 10:30-11:00) serbest, gerçekten üst üste binenler reddedilir; mevcut randevunun süresi de hesaba katılır. `Bekliyor` ve `Onaylandı` saati kapatır, `İptal` ve `Reddedildi` kapatmaz. Aynı hayvan aynı saatte başka hekimde de randevu alamaz.
+- **Klinik çalışma saatleri:** açılıştan önce veya kapanışta başlayan, kapanıştan sonra biten randevu ve kapalı gün reddedilir; tam kapanışta biten kabul edilir.
+- **Hekim müsaitliği:** hekimin çalışmadığı gün ve müsaitlik aralığına sığmayan saat (öğle arası, araya taşan randevu) reddedilir.
+- **15 dakikalık ızgara:** 10:05, 10:20, saniyeli veya milisaniyeli başlangıçlar reddedilir.
+- **Geçmiş saat** reddedilir. Servis `DateTime.Now` kullandığı için testler 7-13 gün sonrasındaki günlere randevu ister.
+
+Çalıştırma (depo kökünde):
+
+```bash
+dotnet test
+```
 
 ## Arayüz
 
