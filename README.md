@@ -360,7 +360,7 @@ Uygulama **http://localhost:5228** adresinde açılır (`--launch-profile https`
 
 ## Testler
 
-`VeterinerTakip.Tests` projesi (xUnit) randevu alma kurallarını doğrudan `AppointmentService.BookAsync` üzerinden test eder; denetleyiciler de aynı servisi çağırır. Her test, uygulamanın gerçek `ApplicationDbContext`'i ile **bellek içi SQLite** (`DataSource=:memory:`) veritabanı kurar ve sadece ihtiyacı olan kayıtları ekler (1 klinik, 1 hizmet, 2 hekim, 2 hayvan). Gerçek veritabanı dosyasına dokunulmaz.
+`VeterinerTakip.Tests` projesi (xUnit) randevu kurallarını ve yetki kapsamını servisler (`AppointmentService`, `PetService`, `VaccinationService`) üzerinden doğrudan test eder; denetleyiciler de aynı servisleri çağırır. Her test, uygulamanın gerçek `ApplicationDbContext`'i ile **bellek içi SQLite** (`DataSource=:memory:`) veritabanı kurar ve sadece ihtiyacı olan kayıtları ekler (1 klinik, 1 hizmet, 2 hekim, 2 üye, 3 hayvan). Gerçek veritabanı dosyasına dokunulmaz.
 
 Test edilen kurallar:
 
@@ -370,6 +370,8 @@ Test edilen kurallar:
 - **Hekim müsaitliği:** hekimin çalışmadığı gün ve müsaitlik aralığına sığmayan saat (öğle arası, araya taşan randevu) reddedilir.
 - **15 dakikalık ızgara:** 10:05, 10:20, saniyeli veya milisaniyeli başlangıçlar reddedilir.
 - **Geçmiş saat** reddedilir. Servis `DateTime.Now` kullandığı için testler 7-13 gün sonrasındaki günlere randevu ister.
+- **Yetki kapsamı (`AuthorizationScopeTests`):** bir üye başka üyenin hayvanını, aşılarını ve randevularını göremez, değiştiremez, silemez / iptal edemez ve onun hayvanına randevu alamaz (sonuç "bulunamadı"); kendi kayıtlarında hepsini yapabilir.
+- **Hekim kapsamı:** hekim sadece kendi randevularını görür, onaylar, reddeder ve muayene notuyla tamamlar; başka hekimin randevusu "bulunamadı" döner. Hastasının bilgisini salt okunur görür (düzenleme / silme yasak), aşı ekleyebilir; iptal edilmiş veya reddedilmiş randevu hayvana erişim vermez.
 
 Çalıştırma (depo kökünde):
 
