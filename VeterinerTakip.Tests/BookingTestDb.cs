@@ -14,10 +14,12 @@ namespace VeterinerTakip.Tests;
 //   Hizmet: "Muayene", 30 dk.
 //   Hekim 1: Pazartesi 09:00-12:00 ve 13:00-17:00 müsait (öğle arası 12:00-13:00); Salı çalışmıyor.
 //   Hekim 2: Pazartesi 09:00-17:00 müsait (aynı hayvanın başka hekimdeki randevusu için).
-//   Sahip: iki hayvan (Pamuk, Tarçın).
+//   Sahip: iki hayvan (Pamuk, Tarçın). İkinci sahip (yetki testleri için): bir hayvan (Duman).
+// Yetki testleri de bu sınıfı kullanır: üye ve hekim kapsamları (UserScope) aşağıda hazırdır.
 public sealed class BookingTestDb : IDisposable
 {
     public const string OwnerId = "owner-1";
+    public const string OtherOwnerId = "owner-2";
 
     private readonly SqliteConnection _connection;
 
@@ -27,8 +29,12 @@ public sealed class BookingTestDb : IDisposable
     public int SecondVetId { get; }
     public int PetId { get; }
     public int OtherPetId { get; }
+    public int OtherOwnerPetId { get; }
 
     public UserScope Owner { get; } = new(OwnerId, IsAdmin: false, VeterinarianId: null);
+    public UserScope OtherOwner { get; } = new(OtherOwnerId, IsAdmin: false, VeterinarianId: null);
+    public UserScope Vet => new("vet-user-1", IsAdmin: false, VeterinarianId: VetId);
+    public UserScope SecondVet => new("vet-user-2", IsAdmin: false, VeterinarianId: SecondVetId);
 
     public BookingTestDb()
     {
@@ -42,6 +48,11 @@ public sealed class BookingTestDb : IDisposable
         {
             Id = OwnerId, UserName = "sahip@test.local", Email = "sahip@test.local",
             FirstName = "Deneme", LastName = "Sahip"
+        });
+        db.Users.Add(new ApplicationUser
+        {
+            Id = OtherOwnerId, UserName = "diger@test.local", Email = "diger@test.local",
+            FirstName = "Diğer", LastName = "Sahip"
         });
 
         var clinic = new Clinic { Name = "Test Kliniği", Address = "Test Mah. 1", Phone = "0264 000 00 00" };
@@ -62,8 +73,9 @@ public sealed class BookingTestDb : IDisposable
 
         var pet = new Pet { OwnerId = OwnerId, Name = "Pamuk", Species = "Kedi", BirthDate = new(2022, 3, 4), WeightKg = 4.2m };
         var otherPet = new Pet { OwnerId = OwnerId, Name = "Tarçın", Species = "Köpek", BirthDate = new(2021, 6, 1), WeightKg = 12m };
+        var otherOwnerPet = new Pet { OwnerId = OtherOwnerId, Name = "Duman", Species = "Kedi", BirthDate = new(2020, 9, 9), WeightKg = 5m };
 
-        db.AddRange(clinic, service, vet, secondVet, pet, otherPet);
+        db.AddRange(clinic, service, vet, secondVet, pet, otherPet, otherOwnerPet);
         db.SaveChanges();
 
         ClinicId = clinic.Id;
@@ -72,6 +84,7 @@ public sealed class BookingTestDb : IDisposable
         SecondVetId = secondVet.Id;
         PetId = pet.Id;
         OtherPetId = otherPet.Id;
+        OtherOwnerPetId = otherOwnerPet.Id;
     }
 
     public ApplicationDbContext NewContext() =>
@@ -80,15 +93,20 @@ public sealed class BookingTestDb : IDisposable
     // Kontrolörlerin yaptığı gibi servisi doğrudan çağırmak için (her çağrıda yeni DbContext)
     public AppointmentService NewService() => new(NewContext());
 
+    // UserManager sadece adminin başka üye adına hayvan eklemesinde kullanılır (bu testlerde yok); fotoğraf da yüklenmez
+    public PetService NewPetService() => new(NewContext(), new NoPhotoStorage(), userManager: null!);
+
+    public VaccinationService NewVaccinationService() => new(NewContext());
+
     public BookingRequest Request(DateTime start, int? petId = null, int? vetId = null) =>
         new(petId ?? PetId, ClinicId, ServiceId, vetId ?? VetId, start, OwnerNote: null);
 
     // Kuralları atlayarak doğrudan mevcut randevu ekler (çakışma testleri için)
-    public void AddExistingAppointment(DateTime start, AppointmentStatus status, int? petId = null, int? vetId = null,
+    public int AddExistingAppointment(DateTime start, AppointmentStatus status, int? petId = null, int? vetId = null,
         int durationMinutes = 30)
     {
         using var db = NewContext();
-        db.Appointments.Add(new Appointment
+        var appointment = new Appointment
         {
             PetId = petId ?? OtherPetId,
             VeterinarianId = vetId ?? VetId,
@@ -99,8 +117,42 @@ public sealed class BookingTestDb : IDisposable
             DurationMinutes = durationMinutes,
             Price = 500m,
             Status = status
-        });
+        };
+        db.Appointments.Add(appointment);
         db.SaveChanges();
+        return appointment.Id;
+    }
+
+    public int AddVaccination(int petId, string name = "Kuduz Aşısı")
+    {
+        using var db = NewContext();
+        var vaccination = new Vaccination
+        {
+            PetId = petId, VaccineName = name,
+            DateGiven = DateOnly.FromDateTime(DateTime.Today.AddMonths(-2)),
+            NextDueDate = DateOnly.FromDateTime(DateTime.Today.AddMonths(10))
+        };
+        db.Vaccinations.Add(vaccination);
+        db.SaveChanges();
+        return vaccination.Id;
+    }
+
+    public AppointmentStatus StatusOf(int appointmentId)
+    {
+        using var db = NewContext();
+        return db.Appointments.Single(a => a.Id == appointmentId).Status;
+    }
+
+    public bool PetExists(int petId)
+    {
+        using var db = NewContext();
+        return db.Pets.Any(p => p.Id == petId);
+    }
+
+    public bool VaccinationExists(int vaccinationId)
+    {
+        using var db = NewContext();
+        return db.Vaccinations.Any(v => v.Id == vaccinationId);
     }
 
     public int CountAppointments()
@@ -119,4 +171,15 @@ public sealed class BookingTestDb : IDisposable
     }
 
     public void Dispose() => _connection.Dispose();
+}
+
+// Testlerde dosya sistemine dokunmayan fotoğraf deposu
+internal sealed class NoPhotoStorage : IPetPhotoStorage
+{
+    public Task<ServiceResult<string>> SaveAsync(Microsoft.AspNetCore.Http.IFormFile file) =>
+        Task.FromResult(ServiceResult<string>.Invalid("Testlerde fotoğraf yüklenmez."));
+
+    public void Delete(string? relativePath)
+    {
+    }
 }
