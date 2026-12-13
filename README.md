@@ -34,7 +34,7 @@ Uygulama ayrıca LINQ ile filtreleme yapan bir REST API ve bir yapay zekâ asist
 - **Ziyaretçi:** klinikleri, hizmetleri ve veteriner hekimleri (uzmanlık / hizmet / klinik filtresiyle) inceler, üye olur.
 - **Üye (hayvan sahibi):** evcil hayvanlarını fotoğrafıyla kaydeder, aşı geçmişini ve yaklaşan / geciken aşıları izler, klinik → hizmet → hekim → boş saat seçerek randevu alır, randevusunu değiştirir veya iptal eder, muayene notlarını okur.
 - **Veteriner:** kendi paneli üzerinden bekleyen randevuları onaylar / gerekçeyle reddeder, haftalık müsaitliğini yönetir, muayene notu girer, hastalarının bilgisini ve aşı kayıtlarını görür.
-- **Admin (yönetici):** klinik (+ çalışma saatleri), hizmet, uzmanlık alanı ve veteriner hekim (+ giriş hesabı) yönetimi yapar, kullanıcı rollerini değiştirir, tüm randevuları ve raporları görür.
+- **Admin (yönetici):** klinik (+ çalışma saatleri), hizmet, uzmanlık alanı ve veteriner hekim (+ giriş hesabı) yönetimi yapar, kullanıcı rollerini değiştirir, tüm randevuları ve raporları görür. Randevu ve kullanıcı listeleri sunucu tarafında sayfalanır (20 kayıt) ve sütun başlıklarına tıklayarak sıralanır; filtreler sayfa ve sıralama değişince korunur.
 - **Çoklu klinik:** hizmet ve hekim bir kliniğe aittir; randevu kuralları (çalışma saati, hekim müsaitliği, çakışma) kliniğe ve hekime göre ayrı ayrı denetlenir.
 - **Yapay zekâ erişimi:** üye, profilinden bir API anahtarı üretir; bu anahtarla MCP destekli bir istemci (ör. VS Code ile GitHub Copilot, Cursor, MCP Inspector) kendi hayvanlarını, aşı takvimini ve randevularını sorgular, randevu oluşturur / iptal eder.
 
@@ -360,7 +360,7 @@ Uygulama **http://localhost:5228** adresinde açılır (`--launch-profile https`
 
 ## Testler
 
-`VeterinerTakip.Tests` projesi (xUnit) randevu kurallarını ve yetki kapsamını servisler (`AppointmentService`, `PetService`, `VaccinationService`) üzerinden doğrudan test eder; denetleyiciler de aynı servisleri çağırır. Her test, uygulamanın gerçek `ApplicationDbContext`'i ile **bellek içi SQLite** (`DataSource=:memory:`) veritabanı kurar ve sadece ihtiyacı olan kayıtları ekler (1 klinik, 1 hizmet, 2 hekim, 2 üye, 3 hayvan). Gerçek veritabanı dosyasına dokunulmaz.
+`VeterinerTakip.Tests` projesi (xUnit) randevu kurallarını, yetki kapsamını ve yönetim listelerinin sayfalama / sıralamasını servisler (`AppointmentService`, `PetService`, `VaccinationService`) üzerinden doğrudan test eder; denetleyiciler de aynı servisleri çağırır. Her test, uygulamanın gerçek `ApplicationDbContext`'i ile **bellek içi SQLite** (`DataSource=:memory:`) veritabanı kurar ve sadece ihtiyacı olan kayıtları ekler (1 klinik, 1 hizmet, 2 hekim, 2 üye, 3 hayvan; sayfalama testlerinde ayrıca 45 randevu ve 50 kullanıcı). Gerçek veritabanı dosyasına dokunulmaz.
 
 Test edilen kurallar:
 
@@ -372,6 +372,7 @@ Test edilen kurallar:
 - **Geçmiş saat** reddedilir. Servis `DateTime.Now` kullandığı için testler 7-13 gün sonrasındaki günlere randevu ister.
 - **Yetki kapsamı (`AuthorizationScopeTests`):** bir üye başka üyenin hayvanını, aşılarını ve randevularını göremez, değiştiremez, silemez / iptal edemez ve onun hayvanına randevu alamaz (sonuç "bulunamadı"); kendi kayıtlarında hepsini yapabilir.
 - **Hekim kapsamı:** hekim sadece kendi randevularını görür, onaylar, reddeder ve muayene notuyla tamamlar; başka hekimin randevusu "bulunamadı" döner. Hastasının bilgisini salt okunur görür (düzenleme / silme yasak), aşı ekleyebilir; iptal edilmiş veya reddedilmiş randevu hayvana erişim vermez.
+- **Sayfalama ve sıralama (`PagingAndSortingTests`):** admin randevu ve kullanıcı listelerinde sayfa başına 20 kayıt, toplam sayı, sayfalar arasında kayıt tekrarı / kaybı olmaması, sıralama (tarih, durum, hekim, sahip / ad, e-posta, rol, kayıt tarihi; artan / azalan), filtre ile sayfalamanın birlikte çalışması ve geçersiz sıralama anahtarının / sayfanın varsayılana düşmesi.
 
 Çalıştırma (depo kökünde):
 
