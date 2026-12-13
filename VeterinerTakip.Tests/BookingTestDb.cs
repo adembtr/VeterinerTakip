@@ -98,6 +98,11 @@ public sealed class BookingTestDb : IDisposable
 
     public VaccinationService NewVaccinationService() => new(NewContext());
 
+    // Kullanıcı listesi sadece okunur (UserManager rol değiştirme / silmede kullanılır, listeleme testlerinde yok)
+    public UserAdminService NewUserAdminService() => new(NewContext(), userManager: null!);
+
+    public UserScope Admin { get; } = new("admin-1", IsAdmin: true, VeterinarianId: null);
+
     public BookingRequest Request(DateTime start, int? petId = null, int? vetId = null) =>
         new(petId ?? PetId, ClinicId, ServiceId, vetId ?? VetId, start, OwnerNote: null);
 
