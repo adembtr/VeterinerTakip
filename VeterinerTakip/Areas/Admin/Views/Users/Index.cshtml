@@ -1,13 +1,18 @@
 @model UserIndexViewModel
 @{
     ViewData["Title"] = "Kullanıcılar";
+    ViewData["Subtitle"] = $"{Model.Paged.TotalCount} kullanıcı";
+    // Sıralama bağlantıları ve rol sekmeleri aramayı korur; arama formu 1. sayfaya döner ama sıralamayı korur
+    var dir = Model.Paged.Descending ? "desc" : "asc";
+    SortHeader Header(string label, string key, string? css = null) =>
+        new(label, key, Model.Paged.Sort, Model.Paged.Descending, false, Model.FilterRoute, css);
 }
 @* Rol sekmeleri: arama korunur *@
 <ul class="vt-tabs" aria-label="Rol filtresi">
-    <li><a class="@(string.IsNullOrEmpty(Model.Role) ? "active" : "")" aria-current="@(string.IsNullOrEmpty(Model.Role) ? "page" : null)" asp-action="Index" asp-route-q="@Model.Query">Tümü</a></li>
+    <li><a class="@(string.IsNullOrEmpty(Model.Role) ? "active" : "")" aria-current="@(string.IsNullOrEmpty(Model.Role) ? "page" : null)" asp-action="Index" asp-route-q="@Model.Query" asp-route-sort="@Model.Paged.Sort" asp-route-dir="@dir">Tümü</a></li>
     @foreach (var r in Roles.All)
     {
-        <li><a class="@(Model.Role == r ? "active" : "")" aria-current="@(Model.Role == r ? "page" : null)" asp-action="Index" asp-route-role="@r" asp-route-q="@Model.Query">@Roles.DisplayName(r)</a></li>
+        <li><a class="@(Model.Role == r ? "active" : "")" aria-current="@(Model.Role == r ? "page" : null)" asp-action="Index" asp-route-role="@r" asp-route-q="@Model.Query" asp-route-sort="@Model.Paged.Sort" asp-route-dir="@dir">@Roles.DisplayName(r)</a></li>
     }
 </ul>
 
@@ -16,6 +21,8 @@
     {
         <input type="hidden" name="role" value="@Model.Role" />
     }
+    <input type="hidden" name="sort" value="@Model.Paged.Sort" />
+    <input type="hidden" name="dir" value="@dir" />
     <div class="vt-search" style="flex-basis:20rem">
         <label class="form-label visually-hidden" for="user-q">Ara</label>
         <vt-icon name="search" />
@@ -37,10 +44,11 @@ else
         <table class="table table-hover vt-table">
             <thead>
                 <tr>
-                    <th>Ad Soyad</th>
-                    <th>Rol</th>
+                    <partial name="_SortHeader" model='Header("Ad Soyad", UserSortKeys.Name)' />
+                    <partial name="_SortHeader" model='Header("E-posta", UserSortKeys.Email)' />
+                    <partial name="_SortHeader" model='Header("Rol", UserSortKeys.Role)' />
                     <th class="text-center">Evcil Hayvan</th>
-                    <th>Kayıt</th>
+                    <partial name="_SortHeader" model='Header("Kayıt", UserSortKeys.Date)' />
                     <th class="text-end">İşlemler</th>
                 </tr>
             </thead>
@@ -58,10 +66,10 @@ else
                                     {
                                         <span class="vt-chip vt-chip-plum ms-1">Siz</span>
                                     }
-                                    <span class="vt-cell-sub text-break">@u.Email</span>
                                 </span>
                             </span>
                         </td>
+                        <td data-label="E-posta" class="text-break">@u.Email</td>
                         <td data-label="Rol">
                             @if (u.VeterinarianName != null || isSelf)
                             {
@@ -77,6 +85,9 @@ else
                                 <form asp-action="ChangeRole" asp-route-id="@u.Id" method="post" class="d-flex gap-1">
                                     <input type="hidden" name="q" value="@Model.Query" />
                                     <input type="hidden" name="filterRole" value="@Model.Role" />
+                                    <input type="hidden" name="sort" value="@Model.Paged.Sort" />
+                                    <input type="hidden" name="dir" value="@dir" />
+                                    <input type="hidden" name="page" value="@Model.Paged.Page" />
                                     <select name="role" class="form-select form-select-sm" style="width:auto" aria-label="@u.FullName rolü">
                                         <option value="@Roles.Uye" selected="@(u.Role == Roles.Uye)">@Roles.DisplayName(Roles.Uye)</option>
                                         <option value="@Roles.Admin" selected="@(u.Role == Roles.Admin)">@Roles.DisplayName(Roles.Admin)</option>
@@ -95,6 +106,9 @@ else
                                           data-confirm="@u.FullName (@u.Email) hesabını silmek istediğinize emin misiniz? Evcil hayvan kayıtları da silinir.">
                                         <input type="hidden" name="q" value="@Model.Query" />
                                         <input type="hidden" name="filterRole" value="@Model.Role" />
+                                        <input type="hidden" name="sort" value="@Model.Paged.Sort" />
+                                        <input type="hidden" name="dir" value="@dir" />
+                                        <input type="hidden" name="page" value="@Model.Paged.Page" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger"><vt-icon name="trash-2" /> Sil</button>
                                     </form>
                                 </div>
@@ -105,4 +119,5 @@ else
             </tbody>
         </table>
     </div>
+    <partial name="_Pager" model="new PagerModel(Model.Paged.Page, Model.Paged.TotalPages, Model.Paged.FirstItem, Model.Paged.LastItem, Model.Paged.TotalCount, Model.PagerRoute)" />
 }

@@ -60,6 +60,78 @@ public class UserAdminService : IUserAdminService
             .ToList();
     }
 
+    public async Task<PagedResult<UserListItem>> SearchPagedAsync(string? query, string? role, string? sort, string? dir,
+        int? page, int pageSize = PagedResult<UserListItem>.DefaultPageSize)
+    {
+        // Rol adı da SQL tarafında hesaplanır (roller / sayfalama veritabanında yapılsın diye bellekte birleştirme yok)
+        var users = from u in _db.Users.AsNoTracking()
+                    select new UserRow
+                    {
+                        Id = u.Id,
+                        FirstName = u.FirstName,
+                        LastName = u.LastName,
+                        Email = u.Email ?? "",
+                        CreatedAt = u.CreatedAt,
+                        PetCount = u.Pets.Count,
+                        Vet = u.Veterinarian == null ? null : (u.Veterinarian.FirstName + " " + u.Veterinarian.LastName),
+                        Role = (from ur in _db.UserRoles
+                                join r in _db.Roles on ur.RoleId equals r.Id
+                                where ur.UserId == u.Id
+                                orderby r.Name
+                                select r.Name).FirstOrDefault()
+                    };
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            var pattern = $"%{query.Trim()}%";
+            users = users.Where(u => EF.Functions.Like(u.FirstName, pattern)
+                                  || EF.Functions.Like(u.LastName, pattern)
+                                  || EF.Functions.Like(u.Email, pattern));
+        }
+        if (!string.IsNullOrWhiteSpace(role))
+            users = users.Where(u => u.Role == role);
+
+        // Sıralama anahtarı beyaz listeden gelir; her sıralamanın sonuna Id eklenir (sayfalar arasında kayıt kaymasın)
+        var key = ListPaging.ResolveSort(sort, UserSortKeys.All, UserSortKeys.Name);
+        var descending = ListPaging.ResolveDescending(dir, defaultDescending: false);
+        IOrderedQueryable<UserRow> ordered = key switch
+        {
+            UserSortKeys.Email => Order(users, u => u.Email, descending),
+            UserSortKeys.Role => Then(Order(users, u => u.Role ?? "", descending), u => u.FirstName, descending),
+            UserSortKeys.Date => Order(users, u => u.CreatedAt, descending),
+            _ => Then(Order(users, u => u.FirstName, descending), u => u.LastName, descending)
+        };
+        ordered = ordered.ThenBy(u => u.Id);
+
+        var total = await users.CountAsync();
+        var current = ListPaging.ClampPage(page, total, pageSize);
+        var rows = await ordered.Skip((current - 1) * pageSize).Take(pageSize).ToListAsync();
+
+        var items = rows.Select(u => new UserListItem(u.Id, $"{u.FirstName} {u.LastName}", u.Email, u.Role, u.PetCount, u.Vet, u.CreatedAt))
+            .ToList();
+        return new PagedResult<UserListItem>(items, current, pageSize, total, key, descending);
+    }
+
+    private sealed class UserRow
+    {
+        public string Id { get; set; } = "";
+        public string FirstName { get; set; } = "";
+        public string LastName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public DateTime CreatedAt { get; set; }
+        public int PetCount { get; set; }
+        public string? Vet { get; set; }
+        public string? Role { get; set; }
+    }
+
+    private static IOrderedQueryable<UserRow> Order<TKey>(IQueryable<UserRow> query,
+        System.Linq.Expressions.Expression<Func<UserRow, TKey>> key, bool descending) =>
+        descending ? query.OrderByDescending(key) : query.OrderBy(key);
+
+    private static IOrderedQueryable<UserRow> Then<TKey>(IOrderedQueryable<UserRow> query,
+        System.Linq.Expressions.Expression<Func<UserRow, TKey>> key, bool descending) =>
+        descending ? query.ThenByDescending(key) : query.ThenBy(key);
+
     public async Task<ServiceResult> ChangeRoleAsync(string userId, string newRole, string currentUserId)
     {
         if (newRole != Roles.Admin && newRole != Roles.Uye)

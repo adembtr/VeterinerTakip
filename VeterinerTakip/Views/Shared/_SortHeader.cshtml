@@ -1,0 +1,15 @@
+@model SortHeader
+@{
+    // Aynı sütuna tekrar tıklanınca yön değişir; başka sütuna geçince o sütunun varsayılan yönü kullanılır. Sayfa 1'e dönülür.
+    var active = string.Equals(Model.CurrentSort, Model.Key, StringComparison.OrdinalIgnoreCase);
+    var nextDescending = active ? !Model.CurrentDescending : Model.DefaultDescending;
+    var route = Model.Route.Where(kv => !string.IsNullOrEmpty(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value!);
+    route["sort"] = Model.Key;
+    route["dir"] = nextDescending ? "desc" : "asc";
+    var ariaSort = active ? (Model.CurrentDescending ? "descending" : "ascending") : "none";
+}
+<th class="@Model.CssClass" aria-sort="@ariaSort">
+    <a class="vt-sort@(active ? " is-active" : "")@(active && Model.CurrentDescending ? " is-desc" : "")"
+       asp-action="Index" asp-all-route-data="route"
+       title="@Model.Label sütununa göre sırala (@(nextDescending ? "azalan" : "artan"))">@Model.Label<span class="vt-sort-arrow" aria-hidden="true"></span></a>
+</th>

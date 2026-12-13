@@ -218,5 +218,20 @@ public class UserIndexViewModel
     public string? Query { get; set; }
     public string? Role { get; set; }
     public string CurrentUserId { get; set; } = string.Empty;
-    public List<UserListItem> Users { get; set; } = new();
+    public PagedResult<UserListItem> Paged { get; set; } = new(Array.Empty<UserListItem>(), 1, PagedResult<UserListItem>.DefaultPageSize, 0, UserSortKeys.Name, false);
+    public IReadOnlyList<UserListItem> Users => Paged.Items;
+
+    // Sıralama ve sayfa gezgini bağlantılarında korunan filtreler (sort / dir / page hariç)
+    public Dictionary<string, string?> FilterRoute => new() { ["role"] = Role, ["q"] = Query };
+
+    public Dictionary<string, string?> PagerRoute
+    {
+        get
+        {
+            var route = FilterRoute;
+            route["sort"] = Paged.Sort;
+            route["dir"] = Paged.Descending ? "desc" : "asc";
+            return route;
+        }
+    }
 }

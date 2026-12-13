@@ -1,0 +1,61 @@
+@model PagerModel
+@{
+    // Geçerli sayfanın çevresindeki sayfalar; uçlar ve boşluklar "…" ile gösterilir
+    var pages = new List<int>();
+    for (var i = 1; i <= Model.TotalPages; i++)
+    {
+        if (i == 1 || i == Model.TotalPages || Math.Abs(i - Model.Page) <= 2)
+            pages.Add(i);
+    }
+    Dictionary<string, string> RouteFor(int page)
+    {
+        var route = Model.Route.Where(kv => !string.IsNullOrEmpty(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value!);
+        route["page"] = page.ToString();
+        return route;
+    }
+}
+<nav class="vt-pager" aria-label="Sayfalar">
+    <p class="vt-pager-info mb-0">@Model.First-@Model.Last / @Model.Total</p>
+    @if (Model.TotalPages > 1)
+    {
+        <ul class="pagination mb-0">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                @if (Model.Page <= 1)
+                {
+                    <span class="page-link"><vt-icon name="chevron-left" /> Önceki</span>
+                }
+                else
+                {
+                    <a class="page-link" asp-action="Index" asp-all-route-data="RouteFor(Model.Page - 1)" rel="prev"><vt-icon name="chevron-left" /> Önceki</a>
+                }
+            </li>
+            @for (var n = 0; n < pages.Count; n++)
+            {
+                if (n > 0 && pages[n] - pages[n - 1] > 1)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+                <li class="page-item @(pages[n] == Model.Page ? "active" : "")">
+                    @if (pages[n] == Model.Page)
+                    {
+                        <span class="page-link" aria-current="page">@pages[n]</span>
+                    }
+                    else
+                    {
+                        <a class="page-link" asp-action="Index" asp-all-route-data="RouteFor(pages[n])">@pages[n]</a>
+                    }
+                </li>
+            }
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                @if (Model.Page >= Model.TotalPages)
+                {
+                    <span class="page-link">Sonraki <vt-icon name="chevron-right" /></span>
+                }
+                else
+                {
+                    <a class="page-link" asp-action="Index" asp-all-route-data="RouteFor(Model.Page + 1)" rel="next">Sonraki <vt-icon name="chevron-right" /></a>
+                }
+            </li>
+        </ul>
+    }
+</nav>

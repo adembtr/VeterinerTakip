@@ -25,9 +25,21 @@ public record AppointmentPermissions(
     bool CanEdit, bool CanCancel, bool CanApprove, bool CanReject, bool CanWriteNote, bool CanDelete,
     bool CanViewPet);
 
+// Randevu listesinde izin verilen sıralama anahtarları (beyaz liste)
+public static class AppointmentSortKeys
+{
+    public const string Date = "date", Status = "status", Vet = "vet", Member = "member", Pet = "pet";
+    public static readonly string[] All = { Date, Status, Vet, Member, Pet };
+}
+
 public interface IAppointmentService
 {
     Task<List<Appointment>> GetListAsync(UserScope scope, AppointmentFilter? filter = null);
+
+    // Yönetim listesi: aynı filtre + sunucu tarafında sayfalama (Skip / Take) ve sıralama.
+    // sort: AppointmentSortKeys içindeki anahtarlardan biri (geçersizse "date"); dir: "asc" / "desc" (geçersizse anahtarın varsayılanı).
+    Task<PagedResult<Appointment>> GetPagedAsync(UserScope scope, AppointmentFilter? filter, string? sort, string? dir,
+        int? page, int pageSize = PagedResult<Appointment>.DefaultPageSize);
     Task<Appointment?> GetDetailsAsync(UserScope scope, int id);
     AppointmentPermissions GetPermissions(UserScope scope, Appointment appointment);
 

@@ -55,8 +55,28 @@ public class AppointmentService : IAppointmentService
 
     public async Task<List<Appointment>> GetListAsync(UserScope scope, AppointmentFilter? filter = null)
     {
-        filter ??= new AppointmentFilter();
-        var query = Visible(_db.Appointments, scope)
+        var query = ApplyFilter(WithListIncludes(Visible(_db.Appointments, scope)), filter ?? new AppointmentFilter());
+        return await query.OrderByDescending(a => a.StartTime).ToListAsync();
+    }
+
+    public async Task<PagedResult<Appointment>> GetPagedAsync(UserScope scope, AppointmentFilter? filter, string? sort,
+        string? dir, int? page, int pageSize = PagedResult<Appointment>.DefaultPageSize)
+    {
+        var query = ApplyFilter(WithListIncludes(Visible(_db.Appointments, scope)), filter ?? new AppointmentFilter());
+
+        // Sıralama anahtarı beyaz listeden gelir; tarih varsayılan olarak yeniden eskiye
+        var key = ListPaging.ResolveSort(sort, AppointmentSortKeys.All, AppointmentSortKeys.Date);
+        var descending = ListPaging.ResolveDescending(dir, defaultDescending: key == AppointmentSortKeys.Date);
+        var ordered = OrderBy(query, key, descending);
+
+        var total = await query.CountAsync();
+        var current = ListPaging.ClampPage(page, total, pageSize);
+        var items = await ordered.Skip((current - 1) * pageSize).Take(pageSize).ToListAsync();
+        return new PagedResult<Appointment>(items, current, pageSize, total, key, descending);
+    }
+
+    private static IQueryable<Appointment> WithListIncludes(IQueryable<Appointment> query) =>
+        query
             .Include(a => a.Pet).ThenInclude(p => p.Owner)
             .Include(a => a.Veterinarian)
             .Include(a => a.Service)
@@ -65,6 +85,8 @@ public class AppointmentService : IAppointmentService
             .AsSplitQuery()
             .AsNoTracking();
 
+    private static IQueryable<Appointment> ApplyFilter(IQueryable<Appointment> query, AppointmentFilter filter)
+    {
         if (filter.Status.HasValue)
             query = query.Where(a => a.Status == filter.Status.Value);
         if (filter.From.HasValue)
@@ -95,9 +117,35 @@ public class AppointmentService : IAppointmentService
                                      || EF.Functions.Like(a.Pet.Owner.FirstName + " " + a.Pet.Owner.LastName, pattern)
                                      || EF.Functions.Like(a.Pet.Owner.Email!, pattern));
         }
-
-        return await query.OrderByDescending(a => a.StartTime).ToListAsync();
+        return query;
     }
+
+    // Her sıralamanın sonuna Id eklenir: eşit değerlerde sayfalar arasında kayıt tekrarlanmaz / kaybolmaz
+    private static IQueryable<Appointment> OrderBy(IQueryable<Appointment> query, string key, bool descending)
+    {
+        IOrderedQueryable<Appointment> ordered = key switch
+        {
+            AppointmentSortKeys.Status => Order(query, a => a.Status == AppointmentStatus.Bekliyor ? 0
+                : a.Status == AppointmentStatus.Onaylandi ? 1
+                : a.Status == AppointmentStatus.Tamamlandi ? 2
+                : a.Status == AppointmentStatus.Reddedildi ? 3 : 4, descending),
+            AppointmentSortKeys.Vet => Then(Order(query, a => a.Veterinarian.FirstName, descending),
+                a => a.Veterinarian.LastName, descending),
+            AppointmentSortKeys.Member => Then(Order(query, a => a.Pet.Owner.FirstName, descending),
+                a => a.Pet.Owner.LastName, descending),
+            AppointmentSortKeys.Pet => Order(query, a => a.Pet.Name, descending),
+            _ => Order(query, a => a.StartTime, descending)
+        };
+        return ordered.ThenBy(a => a.Id);
+    }
+
+    private static IOrderedQueryable<Appointment> Then<TKey>(IOrderedQueryable<Appointment> query,
+        System.Linq.Expressions.Expression<Func<Appointment, TKey>> key, bool descending) =>
+        descending ? query.ThenByDescending(key) : query.ThenBy(key);
+
+    private static IOrderedQueryable<Appointment> Order<TKey>(IQueryable<Appointment> query,
+        System.Linq.Expressions.Expression<Func<Appointment, TKey>> key, bool descending) =>
+        descending ? query.OrderByDescending(key) : query.OrderBy(key);
 
     public Task<Appointment?> GetDetailsAsync(UserScope scope, int id) =>
         Visible(_db.Appointments, scope)

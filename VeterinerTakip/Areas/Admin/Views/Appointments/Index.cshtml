@@ -1,23 +1,29 @@
 @model AdminAppointmentListViewModel
 @{
     ViewData["Title"] = "Tüm Randevular";
-    ViewData["Subtitle"] = $"{Model.Appointments.Count} kayıt · toplam {Model.Appointments.Sum(a => a.Price):N2} ₺";
+    ViewData["Subtitle"] = $"{Model.Paged.TotalCount} kayıt · bu sayfadaki tutar {Model.Appointments.Sum(a => a.Price):N2} ₺";
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
     var from = Model.From?.ToString("yyyy-MM-dd");
     var to = Model.To?.ToString("yyyy-MM-dd");
+    // Sıralama bağlantıları ve durum sekmeleri filtreleri korur; filtre formu 1. sayfaya döner ama sıralamayı korur
+    var sortRoute = Model.FilterRoute;
+    SortHeader Header(string label, string key, string? css = null) =>
+        new(label, key, Model.Paged.Sort, Model.Paged.Descending, key == AppointmentSortKeys.Date, sortRoute, css);
 }
 @* Durum sekmeleri: diğer filtreler korunur *@
 <ul class="vt-tabs" aria-label="Durum filtresi">
     <li>
         <a class="@(Model.Status == null ? "active" : "")" aria-current="@(Model.Status == null ? "page" : null)"
-           asp-action="Index" asp-route-clinicId="@Model.ClinicId" asp-route-vetId="@Model.VetId" asp-route-from="@from" asp-route-to="@to" asp-route-q="@Model.Query">Tümü</a>
+           asp-action="Index" asp-route-clinicId="@Model.ClinicId" asp-route-vetId="@Model.VetId" asp-route-from="@from" asp-route-to="@to" asp-route-q="@Model.Query"
+           asp-route-sort="@Model.Paged.Sort" asp-route-dir="@(Model.Paged.Descending ? "desc" : "asc")">Tümü</a>
     </li>
     @foreach (var s in Enum.GetValues<AppointmentStatus>())
     {
         <li>
             <a class="@(Model.Status == s ? "active" : "")" aria-current="@(Model.Status == s ? "page" : null)"
                asp-action="Index" asp-route-status="@s" asp-route-clinicId="@Model.ClinicId" asp-route-vetId="@Model.VetId"
-               asp-route-from="@from" asp-route-to="@to" asp-route-q="@Model.Query">
+               asp-route-from="@from" asp-route-to="@to" asp-route-q="@Model.Query"
+               asp-route-sort="@Model.Paged.Sort" asp-route-dir="@(Model.Paged.Descending ? "desc" : "asc")">
                 <span class="vt-dot vt-status--@DisplayHelpers.StatusKey(s)"></span> @DisplayHelpers.StatusText(s)
             </a>
         </li>
@@ -29,6 +35,8 @@
     {
         <input type="hidden" name="status" value="@Model.Status" />
     }
+    <input type="hidden" name="sort" value="@Model.Paged.Sort" />
+    <input type="hidden" name="dir" value="@(Model.Paged.Descending ? "desc" : "asc")" />
     <div>
         <label class="form-label" for="clinicId">Klinik</label>
         <select id="clinicId" name="clinicId" class="form-select" asp-items="Model.Clinics">
@@ -69,13 +77,14 @@ else
         <table class="table table-hover vt-table">
             <thead>
                 <tr>
-                    <th>Evcil Hayvan / Sahip</th>
+                    <partial name="_SortHeader" model='Header("Evcil Hayvan", AppointmentSortKeys.Pet)' />
+                    <partial name="_SortHeader" model='Header("Sahip", AppointmentSortKeys.Member)' />
                     <th>#</th>
-                    <th>Tarih / Saat</th>
+                    <partial name="_SortHeader" model='Header("Tarih / Saat", AppointmentSortKeys.Date)' />
                     <th>Hizmet</th>
-                    <th>Hekim / Klinik</th>
+                    <partial name="_SortHeader" model='Header("Hekim / Klinik", AppointmentSortKeys.Vet)' />
                     <th class="text-end">Ücret</th>
-                    <th>Durum</th>
+                    <partial name="_SortHeader" model='Header("Durum", AppointmentSortKeys.Status)' />
                     <th class="text-end">İşlemler</th>
                 </tr>
             </thead>
@@ -88,10 +97,10 @@ else
                                 <partial name="_PetAvatar" model="a.Pet" view-data='new ViewDataDictionary(ViewData) { ["Size"] = "vt-avatar-sm" }' />
                                 <span class="min-w-0">
                                     <span class="vt-cell-title">@a.Pet.Name</span>
-                                    <span class="vt-cell-sub">@a.Pet.Owner.FirstName @a.Pet.Owner.LastName</span>
                                 </span>
                             </span>
                         </td>
+                        <td data-label="Sahip">@a.Pet.Owner.FirstName @a.Pet.Owner.LastName</td>
                         <td data-label="No" class="text-body-secondary">@a.Id</td>
                         <td data-label="Tarih" class="text-nowrap">@a.StartTime.ToString("dd.MM.yyyy")<span class="vt-cell-sub">@a.StartTime.ToString("HH:mm")-@a.EndTime.ToString("HH:mm")</span></td>
                         <td data-label="Hizmet">@a.Service.Name</td>
@@ -113,4 +122,5 @@ else
             </tbody>
         </table>
     </div>
+    <partial name="_Pager" model="new PagerModel(Model.Paged.Page, Model.Paged.TotalPages, Model.Paged.FirstItem, Model.Paged.LastItem, Model.Paged.TotalCount, Model.PagerRoute)" />
 }

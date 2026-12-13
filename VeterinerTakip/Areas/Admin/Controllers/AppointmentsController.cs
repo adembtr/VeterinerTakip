@@ -23,7 +23,9 @@ public class AppointmentsController : AdminControllerBase
         _scopes = scopes;
     }
 
-    public async Task<IActionResult> Index(AppointmentStatus? status, int? clinicId, int? vetId, DateOnly? from, DateOnly? to, string? q)
+    // sort / dir / page geçersizse servis varsayılana düşer (tarih, yeniden eskiye, 1. sayfa); sayfa başına 20 kayıt
+    public async Task<IActionResult> Index(AppointmentStatus? status, int? clinicId, int? vetId, DateOnly? from, DateOnly? to,
+        string? q, string? sort, string? dir, int? page)
     {
         var scope = await _scopes.ForPrincipalAsync(User);
         return View(new AdminAppointmentListViewModel
@@ -36,10 +38,10 @@ public class AppointmentsController : AdminControllerBase
             Query = q,
             Clinics = new SelectList(await _clinicService.GetAllAsync(), "Id", "Name", clinicId),
             Vets = new SelectList((await _vetService.SearchAsync(clinicId)).Select(v => new { v.Id, Name = v.FullName }), "Id", "Name", vetId),
-            Appointments = await _appointmentService.GetListAsync(scope, new AppointmentFilter
+            Paged = await _appointmentService.GetPagedAsync(scope, new AppointmentFilter
             {
                 Status = status, ClinicId = clinicId, VeterinarianId = vetId, From = from, To = to, Search = q
-            })
+            }, sort, dir, page)
         });
     }
 

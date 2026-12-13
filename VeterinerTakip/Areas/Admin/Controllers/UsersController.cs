@@ -17,28 +17,30 @@ public class UsersController : AdminControllerBase
         _userManager = userManager;
     }
 
-    public async Task<IActionResult> Index(string? q, string? role)
+    // sort / dir / page geçersizse servis varsayılana düşer (ada göre artan, 1. sayfa); sayfa başına 20 kayıt
+    public async Task<IActionResult> Index(string? q, string? role, string? sort, string? dir, int? page)
     {
         return View(new UserIndexViewModel
         {
             Query = q,
             Role = role,
             CurrentUserId = _userManager.GetUserId(User)!,
-            Users = await _userAdminService.SearchAsync(q, role)
+            Paged = await _userAdminService.SearchPagedAsync(q, role, sort, dir, page)
         });
     }
 
+    // Rol değiştirme / silme sonrasında aynı filtre, sıralama ve sayfaya dönülür
     [HttpPost]
-    public async Task<IActionResult> ChangeRole(string id, string role, string? q, string? filterRole)
+    public async Task<IActionResult> ChangeRole(string id, string role, string? q, string? filterRole, string? sort, string? dir, int? page)
     {
         SetResultMessage(await _userAdminService.ChangeRoleAsync(id, role, _userManager.GetUserId(User)!));
-        return RedirectToAction(nameof(Index), new { q, role = filterRole });
+        return RedirectToAction(nameof(Index), new { q, role = filterRole, sort, dir, page });
     }
 
     [HttpPost]
-    public async Task<IActionResult> Delete(string id, string? q, string? filterRole)
+    public async Task<IActionResult> Delete(string id, string? q, string? filterRole, string? sort, string? dir, int? page)
     {
         SetResultMessage(await _userAdminService.DeleteAsync(id, _userManager.GetUserId(User)!));
-        return RedirectToAction(nameof(Index), new { q, role = filterRole });
+        return RedirectToAction(nameof(Index), new { q, role = filterRole, sort, dir, page });
     }
 }
