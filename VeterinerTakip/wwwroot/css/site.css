@@ -2403,3 +2403,204 @@ a.vt-kpi:hover {
   gap: .25rem;
   font-weight: 600;
 }
+
+/* ---------- Hekim paneli haftalık takvim ---------- */
+.vt-week-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.25rem;
+  margin-bottom: .75rem;
+}
+.vt-week-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.vt-week-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--vt-heading);
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.vt-week-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.1rem;
+  margin-bottom: .75rem;
+  color: var(--vt-muted);
+  font-size: .82rem;
+  font-weight: 600;
+}
+.vt-week-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+.vt-week-swatch {
+  width: .9rem;
+  height: .9rem;
+  border-radius: 4px;
+  border: 1px solid var(--vt-border);
+  background: repeating-linear-gradient(135deg, var(--vt-surface-2) 0 4px, transparent 4px 8px);
+}
+
+/* Takvim sadece kendi içinde yatay kaydırılır (sayfa kaymaz); gün başlıkları ve saat sütunu yapışkandır */
+.vt-week-scroll {
+  --vt-cal-slot: 1.9rem;
+  --vt-cal-gap: 1.1rem;
+  overflow-x: auto;
+  background: var(--vt-surface);
+  border: 1px solid var(--vt-border);
+  border-radius: var(--vt-radius);
+  box-shadow: var(--vt-shadow);
+}
+.vt-week {
+  display: grid;
+  grid-template-columns: 3.6rem repeat(7, minmax(8.2rem, 1fr));
+  min-width: 62rem;
+}
+.vt-week-corner,
+.vt-week-time {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--vt-surface);
+}
+.vt-week-dayhead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: .55rem .25rem;
+  background: var(--vt-surface-2);
+  border-bottom: 1px solid var(--vt-border);
+  border-left: 1px solid var(--vt-border);
+  line-height: 1.2;
+}
+.vt-week-corner {
+  background: var(--vt-surface-2);
+  border-bottom: 1px solid var(--vt-border);
+}
+.vt-week-dayname {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--vt-muted);
+}
+.vt-week-daynum {
+  font-weight: 800;
+  color: var(--vt-heading);
+}
+.vt-week-dayhead.is-today {
+  background: var(--vt-plum-700);
+}
+.vt-week-dayhead.is-today .vt-week-dayname,
+.vt-week-dayhead.is-today .vt-week-daynum {
+  color: #fff;
+}
+.vt-week-time {
+  padding: 0 .4rem 0 .3rem;
+  font-size: .7rem;
+  font-weight: 700;
+  color: var(--vt-muted);
+  text-align: right;
+  line-height: 1;
+  transform: translateY(-.35rem);
+}
+.vt-week-time.is-gap {
+  transform: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  letter-spacing: .1em;
+  opacity: .7;
+}
+.vt-week-cell {
+  border-left: 1px solid var(--vt-border);
+  border-top: 1px dashed color-mix(in srgb, var(--vt-border) 70%, transparent);
+}
+.vt-week-cell.is-gap {
+  border-top: 1px solid var(--vt-border);
+}
+.vt-week-cell.is-closed {
+  background: repeating-linear-gradient(135deg, var(--vt-surface-2) 0 6px, transparent 6px 12px);
+}
+.vt-week-cell.is-today:not(.is-closed) {
+  background: color-mix(in srgb, var(--vt-plum-500) 7%, transparent);
+}
+
+.vt-week-block {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: .05rem;
+  margin: 1px 3px;
+  padding: .2rem .45rem;
+  overflow: hidden;
+  border-radius: 8px;
+  border-left: 4px solid var(--vt-st-color);
+  background: var(--vt-st-bg);
+  color: var(--vt-st-color);
+  text-decoration: none;
+  line-height: 1.2;
+  font-size: .78rem;
+  box-shadow: 0 1px 2px rgba(43, 33, 53, .12);
+}
+.vt-week-block:hover,
+.vt-week-block:focus-visible {
+  z-index: 4;
+  filter: brightness(.97);
+  box-shadow: 0 4px 12px -4px rgba(43, 33, 53, .4);
+  color: var(--vt-st-color);
+}
+.vt-week-block-time {
+  font-weight: 800;
+  font-size: .72rem;
+  white-space: nowrap;
+}
+.vt-week-block-pet {
+  font-weight: 800;
+  font-size: .85rem;
+  color: var(--vt-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vt-week-block-service {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+/* 15 dakikalık tek satırlık blok: tek satırda zaman + hayvan adı */
+.vt-week-block.is-short {
+  flex-direction: row;
+  align-items: center;
+  gap: .4rem;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.vt-week-block.is-short .vt-week-block-service {
+  display: none;
+}
+.vt-week-empty {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 1rem 0 0;
+  color: var(--vt-muted);
+  font-weight: 600;
+}
+.vt-week-legend .vt-dot {
+  width: .6rem;
+  height: .6rem;
+  border-radius: 50%;
+  background: var(--vt-st-color);
+}

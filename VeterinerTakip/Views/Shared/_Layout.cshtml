@@ -74,7 +74,8 @@
                 @if (isVet)
                 {
                     <div class="vt-side-group">Hekim</div>
-                    await SideLink("Hekim Paneli", "clipboard-list", Url.Action("Index", "VetPanel", new { area = "" }), Is("VetPanel") && action != "Availability");
+                    await SideLink("Hekim Paneli", "clipboard-list", Url.Action("Index", "VetPanel", new { area = "" }), Is("VetPanel") && action != "Availability" && action != "Week");
+                    await SideLink("Haftalık Takvim", "calendar-check", Url.Action("Week", "VetPanel", new { area = "" }), Is("VetPanel") && action == "Week");
                     await SideLink("Randevular", "calendar-days", Url.Action("Index", "Appointments", new { area = "" }), IsList("Appointments"));
                     await SideLink("Hastalarım", "paw-print", Url.Action("Index", "Pets", new { area = "" }), Is("Pets"));
                     await SideLink("Müsaitliğim", "calendar-clock", Url.Action("Availability", "VetPanel", new { area = "" }), Is("VetPanel") && action == "Availability");

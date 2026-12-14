@@ -50,6 +50,18 @@ public class VetPanelController : AppControllerBase
         });
     }
 
+    // Haftalık takvim: sadece oturum açmış hekimin kendi randevuları. Hekim kimliği kullanıcıdan gelir, sorgu dizesinden asla;
+    // week geçersizse / boşsa içinde bulunulan hafta gösterilir.
+    [HttpGet]
+    public async Task<IActionResult> Week(string? week)
+    {
+        var scope = await _scopes.ForPrincipalAsync(User);
+        var data = await _appointmentService.GetVetWeekAsync(scope, week);
+        if (data == null)
+            return NotFound(); // Veteriner rolü var ama hekim kaydı yok
+        return View(new VetWeekViewModel { Week = data, Calendar = WeekCalendarLayout.Build(data), Today = DateOnly.FromDateTime(DateTime.Today) });
+    }
+
     // "Müsaitliğim": yönetim panelindeki ile aynı servis ve kurallar, sadece kendi hekim kaydı için
     [HttpGet]
     public async Task<IActionResult> Availability()

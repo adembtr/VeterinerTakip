@@ -1,0 +1,84 @@
+@model VetWeekViewModel
+@{
+    var cal = Model.Calendar;
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var first = Model.Week.WeekStart;
+    var last = Model.Week.WeekEnd;
+    var range = first.Month == last.Month
+        ? $"{first.Day} – {last.Day} {last.ToString("MMMM yyyy", tr)}"
+        : first.Year == last.Year
+            ? $"{first.Day} {first.ToString("MMMM", tr)} – {last.Day} {last.ToString("MMMM yyyy", tr)}"
+            : $"{first.ToString("d MMMM yyyy", tr)} – {last.ToString("d MMMM yyyy", tr)}";
+    ViewData["Title"] = "Haftalık Takvim";
+    ViewData["Subtitle"] = $"{Model.Week.VeterinarianName} · {Model.Week.ClinicName}";
+    // Izgara: 1. satır gün başlıkları, sonra her zaman satırı (dilim satırı sabit, boşluk satırı dar)
+    var rowSizes = string.Join(" ", cal.Rows.Select(r => r.IsGap ? "var(--vt-cal-gap)" : "var(--vt-cal-slot)"));
+    string Iso(DateOnly d) => d.ToString("yyyy-MM-dd");
+}
+@section PageActions {
+    <a class="btn btn-soft" asp-action="Index"><vt-icon name="clipboard-list" /> Hekim Paneli</a>
+    <a class="btn btn-soft" asp-action="Availability"><vt-icon name="calendar-clock" /> Müsaitliğim</a>
+}
+
+<div class="vt-week-nav">
+    <div class="vt-week-buttons">
+        <a class="btn btn-soft" asp-action="Week" asp-route-week="@Iso(Model.PreviousWeek)" rel="prev"><vt-icon name="chevron-left" /> Önceki hafta</a>
+        <a class="btn @(Model.IsCurrentWeek ? "btn-plum" : "btn-soft")" asp-action="Week" aria-current="@(Model.IsCurrentWeek ? "date" : null)">Bu hafta</a>
+        <a class="btn btn-soft" asp-action="Week" asp-route-week="@Iso(Model.NextWeek)" rel="next">Sonraki hafta <vt-icon name="chevron-right" /></a>
+    </div>
+    <h2 class="vt-week-title">@range <span class="vt-count" title="Bu haftadaki randevu sayısı">@Model.Week.Appointments.Count</span></h2>
+</div>
+
+<div class="vt-week-legend" aria-label="Durum renkleri">
+    @foreach (var s in new[] { AppointmentStatus.Bekliyor, AppointmentStatus.Onaylandi, AppointmentStatus.Tamamlandi })
+    {
+        <span class="vt-week-legend-item"><span class="vt-dot vt-status--@DisplayHelpers.StatusKey(s)"></span> @DisplayHelpers.StatusText(s)</span>
+    }
+    <span class="vt-week-legend-item"><span class="vt-week-swatch"></span> Klinik kapalı</span>
+</div>
+
+<div class="vt-week-scroll" tabindex="0" role="region" aria-label="Haftalık randevu takvimi (yatay kaydırılabilir)">
+    <div class="vt-week" style="grid-template-rows: auto @rowSizes">
+        <div class="vt-week-corner" style="grid-row:1;grid-column:1"></div>
+        @for (var d = 0; d < 7; d++)
+        {
+            var day = cal.Days[d];
+            <div class="vt-week-dayhead @(day == Model.Today ? "is-today" : "")" style="grid-row:1;grid-column:@(d + 2)">
+                <span class="vt-week-dayname">@day.ToString("dddd", tr)</span>
+                <span class="vt-week-daynum">@day.ToString("d MMM", tr)</span>
+            </div>
+        }
+        @for (var r = 0; r < cal.Rows.Count; r++)
+        {
+            var row = cal.Rows[r];
+            var showLabel = row.IsGap || row.Start.Minute % 30 == 0;
+            <div class="vt-week-time @(row.IsGap ? "is-gap" : "")" style="grid-row:@(r + 2);grid-column:1"
+                 title="@(row.IsGap ? $"{row.Start:HH:mm}-{row.End:HH:mm} arası randevu yok" : null)">
+                @(row.IsGap ? "⋯" : showLabel ? row.Start.ToString("HH:mm") : "")
+            </div>
+            @for (var d = 0; d < 7; d++)
+            {
+                <div class="vt-week-cell @(cal.Open[d, r] ? "" : "is-closed") @(cal.Days[d] == Model.Today ? "is-today" : "") @(row.IsGap ? "is-gap" : "")"
+                     style="grid-row:@(r + 2);grid-column:@(d + 2)"></div>
+            }
+        }
+        @foreach (var b in cal.Blocks)
+        {
+            var a = b.Appointment;
+            <a class="vt-week-block vt-status--@DisplayHelpers.StatusKey(a.Status) @(b.RowSpan == 1 ? "is-short" : "")"
+               style="grid-row:@b.Row / span @b.RowSpan;grid-column:@(b.DayIndex + 2)"
+               asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id"
+               title="@a.StartTime.ToString("HH:mm")-@a.EndTime.ToString("HH:mm") · @a.Pet.Name · @a.Service.Name · @DisplayHelpers.StatusText(a.Status)">
+                <span class="vt-week-block-time">@a.StartTime.ToString("HH:mm")-@a.EndTime.ToString("HH:mm")</span>
+                <span class="vt-week-block-pet">@a.Pet.Name</span>
+                <span class="vt-week-block-service">@a.Service.Name</span>
+                <span class="visually-hidden"> (@DisplayHelpers.StatusText(a.Status))</span>
+            </a>
+        }
+    </div>
+</div>
+
+@if (!Model.Week.Appointments.Any())
+{
+    <p class="vt-week-empty"><vt-icon name="calendar-days" /> Bu hafta için randevunuz yok.</p>
+}

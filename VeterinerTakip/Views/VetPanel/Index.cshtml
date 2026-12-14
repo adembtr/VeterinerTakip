@@ -4,6 +4,7 @@
     ViewData["Subtitle"] = $"{Model.Veterinarian.FullName} · {Model.Veterinarian.Clinic.Name}";
 }
 @section PageActions {
+    <a class="btn btn-soft" asp-action="Week"><vt-icon name="calendar-check" /> Haftalık Takvim</a>
     <a class="btn btn-soft" asp-action="Availability"><vt-icon name="calendar-clock" /> Müsaitliğim</a>
     <a class="btn btn-soft" asp-controller="Appointments" asp-action="Index"><vt-icon name="calendar-days" /> Tüm Randevularım</a>
 }

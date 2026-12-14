@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
+using VeterinerTakip.Helpers;
 using VeterinerTakip.Models;
+using VeterinerTakip.Services;
 using VeterinerTakip.ViewModels.Admin;
 
 namespace VeterinerTakip.ViewModels;
@@ -20,4 +22,15 @@ public class MyAvailabilityViewModel
     public Veterinarian Veterinarian { get; set; } = null!;
     public AvailabilityInput NewSlot { get; set; } = new();
     public IEnumerable<SelectListItem> Days { get; set; } = Enumerable.Empty<SelectListItem>();
+}
+
+// Hekim paneli haftalık takvim sayfası
+public class VetWeekViewModel
+{
+    public VetWeek Week { get; set; } = null!;
+    public WeekCalendar Calendar { get; set; } = null!;
+    public DateOnly Today { get; set; }
+    public DateOnly PreviousWeek => Week.WeekStart.AddDays(-7);
+    public DateOnly NextWeek => Week.WeekStart.AddDays(7);
+    public bool IsCurrentWeek => Today >= Week.WeekStart && Today <= Week.WeekEnd;
 }

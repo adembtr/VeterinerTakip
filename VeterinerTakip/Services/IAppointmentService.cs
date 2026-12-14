@@ -25,6 +25,14 @@ public record AppointmentPermissions(
     bool CanEdit, bool CanCancel, bool CanApprove, bool CanReject, bool CanWriteNote, bool CanDelete,
     bool CanViewPet);
 
+// Haftalık takvim verisi: hafta başlangıcı (Pazartesi), kliniğin çalışma saatleri ve haftanın görünen randevuları
+// (Bekliyor, Onaylandı, Tamamlandı; iptal / red edilenler saati boşalttığı için gösterilmez)
+public record VetWeek(DateOnly WeekStart, string VeterinarianName, string ClinicName,
+    IReadOnlyList<ClinicWorkingHour> ClinicHours, IReadOnlyList<Appointment> Appointments)
+{
+    public DateOnly WeekEnd => WeekStart.AddDays(6);
+}
+
 // Randevu listesinde izin verilen sıralama anahtarları (beyaz liste)
 public static class AppointmentSortKeys
 {
@@ -38,6 +46,11 @@ public interface IAppointmentService
 
     // Yönetim listesi: aynı filtre + sunucu tarafında sayfalama (Skip / Take) ve sıralama.
     // sort: AppointmentSortKeys içindeki anahtarlardan biri (geçersizse "date"); dir: "asc" / "desc" (geçersizse anahtarın varsayılanı).
+    // Hekim paneli haftalık takvimi: oturum açmış hekimin KENDİ randevuları (hekim kimliği kapsamdan gelir, istekten asla).
+    // week: haftanın herhangi bir günü (yyyy-MM-dd); boş / geçersizse içinde bulunulan hafta. Hafta Pazartesi 00:00 ile
+    // sonraki Pazartesi 00:00 arasıdır. Hekim kaydı olmayan kullanıcı için null döner. today: sadece testler için.
+    Task<VetWeek?> GetVetWeekAsync(UserScope scope, string? week, DateOnly? today = null);
+
     Task<PagedResult<Appointment>> GetPagedAsync(UserScope scope, AppointmentFilter? filter, string? sort, string? dir,
         int? page, int pageSize = PagedResult<Appointment>.DefaultPageSize);
     Task<Appointment?> GetDetailsAsync(UserScope scope, int id);

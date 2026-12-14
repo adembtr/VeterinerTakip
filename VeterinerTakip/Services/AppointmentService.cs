@@ -59,6 +59,43 @@ public class AppointmentService : IAppointmentService
         return await query.OrderByDescending(a => a.StartTime).ToListAsync();
     }
 
+    // Haftanın Pazartesi'si: geçerli bir yyyy-MM-dd verilirse o günün haftası, aksi halde bugünün haftası
+    public static DateOnly ResolveWeekStart(string? week, DateOnly today)
+    {
+        var date = today;
+        if (DateOnly.TryParseExact(week?.Trim(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var parsed) && parsed.Year is >= 2000 and <= 2100)
+            date = parsed;
+        return date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
+    }
+
+    public async Task<VetWeek?> GetVetWeekAsync(UserScope scope, string? week, DateOnly? today = null)
+    {
+        if (!scope.IsVet)
+            return null;
+        var vetId = scope.VeterinarianId!.Value;
+        var vet = await _db.Veterinarians.AsNoTracking().Include(v => v.Clinic).FirstOrDefaultAsync(v => v.Id == vetId);
+        if (vet == null)
+            return null;
+
+        var weekStart = ResolveWeekStart(week, today ?? DateOnly.FromDateTime(DateTime.Today));
+        var from = weekStart.ToDateTime(TimeOnly.MinValue);
+        var to = weekStart.AddDays(7).ToDateTime(TimeOnly.MinValue);   // sonraki Pazartesi 00:00 (dahil değil)
+        var shown = new[] { AppointmentStatus.Bekliyor, AppointmentStatus.Onaylandi, AppointmentStatus.Tamamlandi };
+
+        // Sadece bu hekime alınan randevular: kendi hayvanlarının (başka hekimdeki) randevuları Visible'a girse de burada elenir
+        var appointments = await Visible(_db.Appointments, scope)
+            .Where(a => a.VeterinarianId == vetId && a.StartTime >= from && a.StartTime < to && shown.Contains(a.Status))
+            .Include(a => a.Pet)
+            .Include(a => a.Service)
+            .AsNoTracking()
+            .OrderBy(a => a.StartTime).ThenBy(a => a.Id)
+            .ToListAsync();
+        var hours = await _db.ClinicWorkingHours.AsNoTracking().Where(h => h.ClinicId == vet.ClinicId).ToListAsync();
+
+        return new VetWeek(weekStart, vet.FullName, vet.Clinic.Name, hours, appointments);
+    }
+
     public async Task<PagedResult<Appointment>> GetPagedAsync(UserScope scope, AppointmentFilter? filter, string? sort,
         string? dir, int? page, int pageSize = PagedResult<Appointment>.DefaultPageSize)
     {
