@@ -101,26 +101,43 @@ public sealed class BookingTestDb : IDisposable
     // Kullanıcı listesi sadece okunur (UserManager rol değiştirme / silmede kullanılır, listeleme testlerinde yok)
     public UserAdminService NewUserAdminService() => new(NewContext(), userManager: null!);
 
+    public ReportService NewReportService() => new(NewContext());
+
     public UserScope Admin { get; } = new("admin-1", IsAdmin: true, VeterinarianId: null);
 
     public BookingRequest Request(DateTime start, int? petId = null, int? vetId = null) =>
         new(petId ?? PetId, ClinicId, ServiceId, vetId ?? VetId, start, OwnerNote: null);
 
-    // Kuralları atlayarak doğrudan mevcut randevu ekler (çakışma testleri için)
+    public int AddService(string name, decimal price, int? clinicId = null, int durationMinutes = 30)
+    {
+        using var db = NewContext();
+        var service = new Service
+        {
+            ClinicId = clinicId ?? ClinicId,
+            Name = name,
+            DurationMinutes = durationMinutes,
+            Price = price
+        };
+        db.Services.Add(service);
+        db.SaveChanges();
+        return service.Id;
+    }
+
+    // Kuralları atlayarak doğrudan mevcut randevu ekler (çakışma ve rapor testleri için)
     public int AddExistingAppointment(DateTime start, AppointmentStatus status, int? petId = null, int? vetId = null,
-        int durationMinutes = 30)
+        int durationMinutes = 30, int? serviceId = null, decimal? price = null)
     {
         using var db = NewContext();
         var appointment = new Appointment
         {
             PetId = petId ?? OtherPetId,
             VeterinarianId = vetId ?? VetId,
-            ServiceId = ServiceId,
+            ServiceId = serviceId ?? ServiceId,
             ClinicId = ClinicId,
             StartTime = start,
             EndTime = start.AddMinutes(durationMinutes),
             DurationMinutes = durationMinutes,
-            Price = 500m,
+            Price = price ?? 500m,
             Status = status
         };
         db.Appointments.Add(appointment);
