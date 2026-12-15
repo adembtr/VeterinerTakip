@@ -1,9 +1,30 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using VeterinerTakip.Models;
 using VeterinerTakip.Services;
 
 namespace VeterinerTakip.ViewModels.Admin;
+
+// ---------- Yönetim paneli özeti ----------
+public class AdminDashboardViewModel
+{
+    public DashboardStats Stats { get; init; } = null!;
+    public MonthlyServiceSummary MonthlyServices { get; init; } = null!;
+    public DateOnly CurrentMonthStart { get; init; }
+
+    public DateOnly SelectedMonth => MonthlyServices.MonthStart;
+    public DateOnly PreviousMonth => SelectedMonth.AddMonths(-1);
+    public DateOnly NextMonth => SelectedMonth.AddMonths(1);
+    public bool IsCurrentMonth => SelectedMonth == CurrentMonthStart;
+
+    public string SelectedMonthKey => FormatMonth(SelectedMonth);
+    public string PreviousMonthKey => FormatMonth(PreviousMonth);
+    public string NextMonthKey => FormatMonth(NextMonth);
+
+    private static string FormatMonth(DateOnly date) =>
+        date.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+}
 
 // ---------- Klinik ----------
 public class ClinicFormViewModel

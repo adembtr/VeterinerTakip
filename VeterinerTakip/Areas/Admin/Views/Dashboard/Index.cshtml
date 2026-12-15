@@ -1,7 +1,15 @@
-@model DashboardStats
+@using System.Globalization
+@model AdminDashboardViewModel
 @{
     ViewData["Title"] = "Yönetim Paneli";
     ViewData["Subtitle"] = "Sistemin genel durumu";
+
+    var summary = Model.MonthlyServices;
+    var maxCount = summary.Rows.Count > 0 ? summary.Rows.Max(r => r.AppointmentCount) : 0;
+    var maxRevenue = summary.Rows.Count > 0 ? summary.Rows.Max(r => r.Revenue) : 0m;
+
+    static string BarWidth(decimal value, decimal max) =>
+        max <= 0m ? "0" : Math.Clamp(value / max * 100m, 0m, 100m).ToString("0.#", CultureInfo.InvariantCulture);
 }
 @section PageActions {
     <a class="btn btn-primary" asp-controller="Appointments" asp-action="Index" asp-route-status="Bekliyor"><vt-icon name="clock" /> Onay bekleyenler</a>
@@ -11,34 +19,114 @@
     <a class="vt-kpi vt-kpi--plum" asp-controller="Clinics" asp-action="Index">
         <span class="vt-kpi-icon"><vt-icon name="building-2" /></span>
         <vt-icon name="arrow-right" class="vt-kpi-go" />
-        <div><div class="vt-kpi-value">@Model.ClinicCount</div><div class="vt-kpi-label">Klinik</div></div>
+        <div><div class="vt-kpi-value">@Model.Stats.ClinicCount</div><div class="vt-kpi-label">Klinik</div></div>
     </a>
     <a class="vt-kpi vt-kpi--coral" asp-controller="Veterinarians" asp-action="Index">
         <span class="vt-kpi-icon"><vt-icon name="stethoscope" /></span>
         <vt-icon name="arrow-right" class="vt-kpi-go" />
-        <div><div class="vt-kpi-value">@Model.VeterinarianCount</div><div class="vt-kpi-label">Veteriner Hekim</div></div>
+        <div><div class="vt-kpi-value">@Model.Stats.VeterinarianCount</div><div class="vt-kpi-label">Veteriner Hekim</div></div>
     </a>
     <a class="vt-kpi vt-kpi--green" asp-controller="Services" asp-action="Index">
         <span class="vt-kpi-icon"><vt-icon name="list-checks" /></span>
         <vt-icon name="arrow-right" class="vt-kpi-go" />
-        <div><div class="vt-kpi-value">@Model.ActiveServiceCount</div><div class="vt-kpi-label">Aktif Hizmet</div></div>
+        <div><div class="vt-kpi-value">@Model.Stats.ActiveServiceCount</div><div class="vt-kpi-label">Aktif Hizmet</div></div>
     </a>
     <a class="vt-kpi vt-kpi--blue" asp-controller="Users" asp-action="Index">
         <span class="vt-kpi-icon"><vt-icon name="users" /></span>
         <vt-icon name="arrow-right" class="vt-kpi-go" />
-        <div><div class="vt-kpi-value">@Model.MemberCount</div><div class="vt-kpi-label">Üye (Hayvan Sahibi)</div></div>
+        <div><div class="vt-kpi-value">@Model.Stats.MemberCount</div><div class="vt-kpi-label">Üye (Hayvan Sahibi)</div></div>
     </a>
     <a class="vt-kpi vt-kpi--slate" asp-area="" asp-controller="Pets" asp-action="Index">
         <span class="vt-kpi-icon"><vt-icon name="paw-print" /></span>
         <vt-icon name="arrow-right" class="vt-kpi-go" />
-        <div><div class="vt-kpi-value">@Model.PetCount</div><div class="vt-kpi-label">Kayıtlı Evcil Hayvan</div></div>
+        <div><div class="vt-kpi-value">@Model.Stats.PetCount</div><div class="vt-kpi-label">Kayıtlı Evcil Hayvan</div></div>
     </a>
     <a class="vt-kpi vt-kpi--amber" asp-controller="Appointments" asp-action="Index" asp-route-status="Bekliyor">
         <span class="vt-kpi-icon"><vt-icon name="clock" /></span>
         <vt-icon name="arrow-right" class="vt-kpi-go" />
-        <div><div class="vt-kpi-value">@Model.PendingAppointmentCount</div><div class="vt-kpi-label">Onay Bekleyen Randevu</div></div>
+        <div><div class="vt-kpi-value">@Model.Stats.PendingAppointmentCount</div><div class="vt-kpi-label">Onay Bekleyen Randevu</div></div>
     </a>
 </div>
+
+<section class="vt-panel mb-4" aria-labelledby="vt-month-summary-title">
+    <div class="vt-month-head">
+        <div class="vt-month-heading">
+            <h2 id="vt-month-summary-title" class="vt-panel-title mb-0"><vt-icon name="banknote" /> Hizmetlere göre aylık özet</h2>
+            <span class="vt-chip vt-chip-plum">@Model.SelectedMonth.ToString("MMMM yyyy")</span>
+        </div>
+        <div class="vt-month-controls">
+            <div class="vt-month-nav" role="group" aria-label="Ay gezgini">
+                <a class="btn btn-sm btn-soft" asp-action="Index" asp-route-month="@Model.PreviousMonthKey"><vt-icon name="chevron-left" /> Önceki ay</a>
+                <a class="btn btn-sm @(Model.IsCurrentMonth ? "btn-plum" : "btn-soft")" asp-action="Index">Bu ay</a>
+                <a class="btn btn-sm btn-soft" asp-action="Index" asp-route-month="@Model.NextMonthKey">Sonraki ay <vt-icon name="chevron-right" /></a>
+            </div>
+            <form method="get" asp-action="Index" class="vt-month-picker">
+                <label class="visually-hidden" for="vt-dashboard-month">Ay seçin</label>
+                <input id="vt-dashboard-month" type="month" name="month" value="@Model.SelectedMonthKey"
+                       min="2000-01" max="2100-12" class="form-control form-control-sm" onchange="this.form.submit()" />
+                <button type="submit" class="btn btn-sm btn-soft">Göster</button>
+            </form>
+        </div>
+    </div>
+
+    @if (summary.Rows.Count == 0)
+    {
+        <p class="vt-month-empty mb-0"><vt-icon name="inbox" /> Bu ay için kayıt yok</p>
+    }
+    else
+    {
+        <div class="vt-month-list">
+            @foreach (var row in summary.Rows)
+            {
+                var countWidth = BarWidth(row.AppointmentCount, maxCount);
+                var revenueWidth = BarWidth(row.Revenue, maxRevenue);
+                <div class="vt-month-row" data-service-id="@row.ServiceId">
+                    <div class="vt-month-service">
+                        <span class="vt-month-name">@row.ServiceName</span>
+                        <span class="vt-month-clinic">@row.ClinicName</span>
+                    </div>
+                    <div class="vt-month-bars">
+                        <div class="vt-month-bar-group">
+                            <div class="vt-month-bar-meta">
+                                <span>Randevu sayısı</span>
+                                <strong class="vt-month-val-count">@row.AppointmentCount randevu</strong>
+                            </div>
+                            <div class="progress vt-month-progress" role="progressbar"
+                                 aria-label="@row.ServiceName randevu sayısı"
+                                 aria-valuenow="@row.AppointmentCount" aria-valuemin="0" aria-valuemax="@maxCount">
+                                <div class="progress-bar vt-bar-count" style="width: @(countWidth)%"></div>
+                            </div>
+                        </div>
+                        <div class="vt-month-bar-group">
+                            <div class="vt-month-bar-meta">
+                                <span>Ciro (tamamlanan)</span>
+                                <strong class="vt-month-val-revenue">@row.Revenue.ToString("N2") ₺</strong>
+                            </div>
+                            <div class="progress vt-month-progress" role="progressbar"
+                                 aria-label="@row.ServiceName tamamlanan ciro"
+                                 aria-valuenow="@row.Revenue.ToString("0.##", CultureInfo.InvariantCulture)"
+                                 aria-valuemin="0"
+                                 aria-valuemax="@maxRevenue.ToString("0.##", CultureInfo.InvariantCulture)">
+                                <div class="progress-bar vt-bar-revenue" style="width: @(revenueWidth)%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <div class="vt-month-total">
+                <div class="vt-month-total-label">
+                    <strong>Toplam</strong>
+                    <span class="vt-cell-sub">@summary.Rows.Count hizmet · @summary.TotalCompleted tamamlanan randevu</span>
+                </div>
+                <div class="vt-month-total-values">
+                    <span class="vt-month-total-count"><strong>@summary.TotalAppointments</strong> randevu</span>
+                    <span class="vt-month-total-revenue"><strong>@summary.TotalRevenue.ToString("N2") ₺</strong></span>
+                </div>
+            </div>
+        </div>
+    }
+</section>
 
 <section class="vt-panel">
     <h2 class="vt-panel-title"><vt-icon name="sparkles" /> Hızlı işlemler</h2>

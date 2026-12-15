@@ -52,7 +52,33 @@ public class ReportService : IReportService
             .Select(r => new ServiceReportRow(r.ServiceId, r.ServiceName, r.ClinicName, r.Count, r.Completed,
                 r.CancelledOrRejected, (decimal)r.Revenue))
             .OrderByDescending(r => r.Revenue).ThenByDescending(r => r.AppointmentCount)
+            .ThenBy(r => r.ServiceName).ThenBy(r => r.ServiceId)
             .ToList();
+    }
+
+    // Ayın 1'i: geçerli yyyy-MM (2000-2100) verilirse o ayın başı, aksi halde bugünün ay başı
+    public static DateOnly ResolveMonthStart(string? month, DateOnly today)
+    {
+        if (DateOnly.TryParseExact(month?.Trim(), "yyyy-MM", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var parsed) && parsed.Year is >= 2000 and <= 2100)
+            return new DateOnly(parsed.Year, parsed.Month, 1);
+        return new DateOnly(today.Year, today.Month, 1);
+    }
+
+    public async Task<MonthlyServiceSummary> ByServiceForMonthAsync(string? month, DateOnly? today = null)
+    {
+        var monthStart = ResolveMonthStart(month, today ?? DateOnly.FromDateTime(DateTime.Today));
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        // API raporuyla aynı LINQ sorgusu: [monthStart 00:00, sonraki ayın 1'i 00:00), ciro sadece Tamamlandı
+        var rows = await ByServiceAsync(monthStart, monthEnd);
+        return new MonthlyServiceSummary(
+            monthStart,
+            monthEnd,
+            rows.Sum(r => r.AppointmentCount),
+            rows.Sum(r => r.CompletedCount),
+            rows.Sum(r => r.CancelledOrRejectedCount),
+            rows.Sum(r => r.Revenue),
+            rows);
     }
 
     public async Task<List<VeterinarianReportRow>> ByVeterinarianAsync(DateOnly? from, DateOnly? to)

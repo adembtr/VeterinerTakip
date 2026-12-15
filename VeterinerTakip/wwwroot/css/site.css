@@ -2604,3 +2604,164 @@ a.vt-kpi:hover {
   border-radius: 50%;
   background: var(--vt-st-color);
 }
+
+/* ---------- Yönetim paneli: hizmetlere göre aylık özet ---------- */
+.vt-month-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-bottom: 1.1rem;
+}
+.vt-month-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .7rem;
+  min-width: 0;
+}
+.vt-month-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .65rem;
+  max-width: 100%;
+}
+.vt-month-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.vt-month-picker {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  max-width: 100%;
+}
+.vt-month-picker input[type="month"] {
+  width: auto;
+  min-width: 0;
+  max-width: 11.5rem;
+}
+
+.vt-month-list {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+.vt-month-row {
+  padding: .85rem 1rem;
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-2);
+  border: 1px solid var(--vt-border);
+}
+.vt-month-service {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .2rem .75rem;
+  margin-bottom: .55rem;
+}
+.vt-month-name {
+  font-weight: 700;
+  color: var(--vt-heading);
+}
+.vt-month-clinic {
+  font-size: .8rem;
+  color: var(--vt-muted);
+}
+.vt-month-bars {
+  display: grid;
+  gap: .55rem 1.15rem;
+}
+@media (min-width: 768px) {
+  .vt-month-bars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.vt-month-bar-group {
+  min-width: 0;
+}
+.vt-month-bar-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: .3rem;
+  font-size: .82rem;
+  color: var(--vt-muted);
+}
+.vt-month-bar-meta strong {
+  color: var(--vt-heading);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.vt-month-progress {
+  --bs-progress-height: .55rem;
+  --bs-progress-bg: color-mix(in srgb, var(--vt-border) 78%, var(--vt-surface));
+  --bs-progress-border-radius: 999px;
+}
+.vt-month-progress .progress-bar {
+  border-radius: 999px;
+}
+.vt-bar-count {
+  background-color: var(--vt-plum-500);
+}
+.vt-bar-revenue {
+  background-color: var(--vt-st-completed);
+}
+[data-bs-theme="dark"] .vt-month-progress {
+  --bs-progress-bg: color-mix(in srgb, var(--vt-border) 80%, var(--vt-bg));
+}
+[data-bs-theme="dark"] .vt-bar-count {
+  background-color: #9d80e6;
+}
+[data-bs-theme="dark"] .vt-bar-revenue {
+  background-color: #4bc484;
+}
+
+.vt-month-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  padding: .85rem 1rem;
+  border-radius: var(--vt-radius-sm);
+  border: 1px solid var(--vt-border);
+  background: color-mix(in srgb, var(--vt-plum-100) 55%, var(--vt-surface));
+}
+[data-bs-theme="dark"] .vt-month-total {
+  background: color-mix(in srgb, var(--vt-plum-100) 45%, var(--vt-surface-2));
+}
+.vt-month-total-label strong {
+  color: var(--vt-heading);
+  font-size: .98rem;
+}
+.vt-month-total-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .45rem 1.25rem;
+  font-size: .95rem;
+}
+.vt-month-total-count strong {
+  color: var(--vt-st-approved);
+}
+.vt-month-total-revenue strong {
+  color: var(--vt-st-completed);
+  font-size: 1.05rem;
+}
+.vt-month-empty {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .85rem 1rem;
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-2);
+  border: 1px dashed var(--vt-border);
+  color: var(--vt-muted);
+  font-weight: 600;
+}
