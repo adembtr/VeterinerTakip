@@ -66,6 +66,12 @@
                        min="2000-01" max="2100-12" class="form-control form-control-sm" onchange="this.form.submit()" />
                 <button type="submit" class="btn btn-sm btn-soft">Göster</button>
             </form>
+            <div class="vt-month-export" role="group" aria-label="Seçilen ayı CSV olarak indir">
+                <a class="btn btn-sm btn-soft" asp-action="ServicesCsv" asp-route-month="@Model.SelectedMonthKey"
+                   title="Hizmetlere göre özet (Excel uyumlu CSV)"><vt-icon name="file-text" /> Hizmet CSV</a>
+                <a class="btn btn-sm btn-soft" asp-action="VeterinariansCsv" asp-route-month="@Model.SelectedMonthKey"
+                   title="Hekimlere göre özet (Excel uyumlu CSV)"><vt-icon name="file-text" /> Hekim CSV</a>
+            </div>
         </div>
     </div>
 
