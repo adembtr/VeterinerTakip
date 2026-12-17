@@ -1,9 +1,9 @@
 # Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-**Öğrenci No:** `<ÖĞRENCİ NO>`  
+**Öğrenci No:** B241210051  
 **Ad Soyad:** Adem Batur  
-**Ders Grubu:** `<DERS GRUBU>`  
-**GitHub:** `https://github.com/adembtr/VeterinerTakip`
+**Ders Grubu:** 1-B  
+**GitHub:** https://github.com/adembtr/VeterinerTakip
 
 ## İçindekiler
 
@@ -348,7 +348,7 @@ Uygulama **http://localhost:5228** adresinde açılır (`--launch-profile https`
 
 | Rol | E-posta | Şifre | Not |
 | --- | --- | --- | --- |
-| Admin | `ogrencinumarasi@sakarya.edu.tr` | `sau` | `Seed:AdminEmail` değeri; yönetim paneli `/Admin` |
+| Admin | `b241210051@sakarya.edu.tr` | `sau` | `Seed:AdminEmail` değeri; yönetim paneli `/Admin` |
 | Veteriner | `kerem.aydogan@example.com` | `hekim2026` | Serdivan Dostlar Veteriner Kliniği (cerrahi) |
 | Veteriner | `selin.karatas@example.com` | `hekim2026` | Serdivan Dostlar Veteriner Kliniği (dermatoloji) |
 | Veteriner | `oguz.tekin@example.com` | `hekim2026` | Sapanca Göl Hayvan Hastanesi |
