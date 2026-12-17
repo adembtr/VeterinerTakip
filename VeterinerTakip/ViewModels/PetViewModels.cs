@@ -83,6 +83,7 @@ public class PetDetailsViewModel
 {
     public Pet Pet { get; set; } = null!;
     public List<VaccinationItem> Vaccinations { get; set; } = new();
+    public List<WeightHistoryEntry> WeightHistory { get; set; } = new();   // muayene notlarındaki ölçümler, en yeni üstte
     public bool CanEdit { get; set; }
     public bool CanBook { get; set; }
 }

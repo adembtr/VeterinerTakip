@@ -112,6 +112,45 @@
                 </div>
             }
         </section>
+        <section class="vt-panel mb-4" id="kilo-gecmisi">
+            <h2 class="vt-panel-title"><vt-icon name="weight" /> Kilo geçmişi <span class="vt-count">@Model.WeightHistory.Count</span></h2>
+            @if (!Model.WeightHistory.Any())
+            {
+                <partial name="_EmptyState" model='new EmptyState("weight", "Muayenelerde ölçülmüş kilo yok.")'
+                         view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
+            }
+            else
+            {
+                <div class="vt-table-wrap shadow-none">
+                    <table class="table vt-table">
+                        <thead><tr><th>Tarih</th><th>Ölçülen kilo</th><th>Değişim</th></tr></thead>
+                        <tbody>
+                            @foreach (var w in Model.WeightHistory)
+                            {
+                                <tr>
+                                    <td class="vt-td-main text-nowrap"><span class="vt-cell-title">@w.Date.ToString("dd.MM.yyyy")</span><span class="vt-cell-sub">@w.VeterinarianName</span></td>
+                                    <td data-label="Ölçülen kilo">@w.WeightKg.ToString("0.##") kg</td>
+                                    <td data-label="Değişim">
+                                        @if (w.ChangeKg is not decimal change)
+                                        {
+                                            <span class="text-body-secondary">İlk ölçüm</span>
+                                        }
+                                        else if (change == 0)
+                                        {
+                                            <span class="text-body-secondary">0 kg</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="@(change > 0 ? "text-success" : "text-danger")">@(change > 0 ? "+" : "−")@Math.Abs(change).ToString("0.##") kg</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
         <section class="vt-panel">
             <h2 class="vt-panel-title"><vt-icon name="notebook-pen" /> Muayene notları <span class="vt-count">@notes.Count</span></h2>
             @if (!notes.Any())

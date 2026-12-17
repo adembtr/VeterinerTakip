@@ -55,6 +55,7 @@ public class PetsController : AppControllerBase
         {
             Pet = pet,
             Vaccinations = await _vaccinationService.GetForPetAsync(scope, id) ?? new(),
+            WeightHistory = WeightHistory.Build(pet.Appointments),
             CanEdit = _petService.CanEdit(scope, pet),
             CanBook = pet.OwnerId == scope.UserId
         });
