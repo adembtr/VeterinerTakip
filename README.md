@@ -19,6 +19,7 @@
 10. [Ekran Görüntüleri](#ekran-görüntüleri)
 11. [REST API](#rest-api)
 12. [MCP Sunucusu](#mcp-sunucusu)
+13. [Sunum için notlar](#sunum-için-notlar)
 
 ## Proje Hakkında
 
@@ -78,6 +79,24 @@ VeterinerTakip/                      (depo kökü)
 ```
 
 **Katmanlar:** `Controllers` (MVC) / `Controllers/Api` (REST) / `Mcp` (MCP araçları) → `Services` → `ApplicationDbContext` → SQLite.
+
+```mermaid
+flowchart LR
+    T["Tarayıcı<br/>(Razor sayfaları)"] -->|çerez| MVC["Controllers<br/>+ Areas/Admin"]
+    I["REST istemcisi<br/>(curl, Postman)"] -->|"çerez veya Bearer"| API["Controllers/Api<br/>/api/..."]
+    M["MCP istemcisi<br/>(VS Code, Inspector)"] -->|Bearer| MCP["Mcp<br/>VeterinerMcpTools (/mcp)"]
+
+    AUTH["Auth<br/>Identity çerezi + API anahtarı"] -.-> MVC
+    AUTH -.-> API
+    AUTH -.-> MCP
+
+    MVC --> S["Services<br/>iş kuralları + UserScope<br/>→ ServiceResult"]
+    API --> S
+    MCP --> S
+
+    S --> DB["ApplicationDbContext<br/>(EF Core, LINQ)"]
+    DB --> SQL[("SQLite<br/>veterinertakip.db")]
+```
 
 - Denetleyiciler ve MCP araçları **ince**dir: girdiyi alır, ilgili servisi çağırır, sonucu kendi biçimine çevirir (sayfa, HTTP durum kodu veya araç sonucu). İş kuralı yazılmaz.
 - Servisler `HttpContext` yerine `UserScope` (kullanıcı kimliği, admin mi, hangi hekim) alır. Böylece aynı kural MVC, REST API ve MCP için tek yerde çalışır.
@@ -815,3 +834,22 @@ MCP Inspector, üye anahtarıyla gerçek uygulamaya bağlanmıştır (anahtar g�
 *Aynı çağrı tekrarlanınca araç hata sonucu döndürür: çakışma nedeni ve aynı hekimin yakın boş saatleri.*
 
 > Not: Inspector, isteğe bağlı parametrelerin şemadaki `"type": ["integer", "null"]` biçimi için "schema portability" uyarısı (0 hata, 1 uyarı) gösterir. Bu geçerli bir JSON Schema'dır; yalnızca bazı model sağlayıcılar `nullable` biçimini tercih eder.
+
+## Sunum için notlar
+
+Yaklaşık 10 dakikalık canlı gösterim için önerilen sıra (uygulama `dotnet run --launch-profile http`, http://localhost:5228; hesaplar [Demo hesapları](#demo-hesapları) tablosunda):
+
+1. **Ziyaretçi (1 dk):** ana sayfa, klinikler, hizmetler (süre / ücret), hekim listesinde uzmanlık ve klinik filtresi. Açık / koyu tema düğmesi.
+2. **Üye: Ece (3 dk):** evcil hayvanlar → Fındık detayı (aşı durumu renkleri, kilo geçmişi tablosu). Randevu al: klinik → hizmet → hekim → boş saat. Dolu saatin listede çıkmadığını ve 15 dakikalık ızgarayı göster; randevu "Bekliyor" olarak oluşur.
+3. **Yetki (1 dk):** Ece'nin hayvan adresini Tolga ile açmayı dene: sayfa "bulunamadı" döner (IDOR koruması, servis katmanında `UserScope`).
+4. **Veteriner: Kerem (2 dk):** bekleyen randevuyu onayla / gerekçeyle reddet, haftalık takvim (önceki / sonraki hafta), tamamlanan randevuya muayene notu ve kilo gir.
+5. **Admin (2 dk):** yönetim paneli aylık özet (ay seçici, toplam satırı), CSV indirme, randevu ve kullanıcı listelerinde sayfalama / sıralama, klinik ve hekim yönetimi, rol değiştirme.
+6. **REST API ve MCP (1 dk):** profilden API anahtarı üret; `curl` ile `/api/pets` çağrısı (anahtarsız 401). MCP Inspector'da araç listesi ve bir randevu sorgusu.
+
+Anlatırken vurgulanacaklar:
+
+- **Tek yerde iş kuralı:** MVC, REST API ve MCP aynı servisleri çağırır; kural (çakışma, çalışma saati, hekim müsaitliği, yetki) bir kez yazılır, üç kapıda da aynı çalışır (yukarıdaki mimari şema).
+- **Çakışma süreyle hesaplanır:** uç uca randevular serbest, üst üste binenler reddedilir; `İptal` / `Reddedildi` saati kapatmaz.
+- **Doğrulama iki tarafta:** istemcide jQuery Validation, sunucuda veri öznitelikleri + servis kuralları; Türkçe hata mesajları.
+- **Testler:** `dotnet test` ile xUnit testleri bellek içi SQLite üzerinde çalışır (bkz. [Testler](#testler)).
+- **Olası sorular:** neden SQLite (kurulum gerektirmez, `Database.Migrate()` + seed ile ilk çalıştırmada hazır); API anahtarı nasıl saklanır (depoda tutulmaz, kullanıcı profilinden üretir); başka kullanıcının verisi neden görünmez (sorgular `UserScope` ile süzülür, sonuç "bulunamadı").
